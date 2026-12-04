@@ -428,7 +428,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.2';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.3';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
@@ -528,13 +528,35 @@ function startUpdate() {
     if (!err && out && out.indexOf('"returnValue":true') >= 0) {
       updDone = 'ok';
       updTitleEl.textContent = 'Mise à jour installée!';
-      updTextEl.textContent = 'Ferme et rouvre l\u2019application pour terminer. OK : fermer';
+      updTextEl.textContent = 'L\u2019application redémarre tout seule…';
+      relaunchSelf();
+      setTimeout(function () {
+        updTextEl.textContent = 'Ferme et rouvre l\u2019application pour terminer. OK : fermer';
+      }, 7000);
     } else {
       updDone = 'err';
       updTitleEl.textContent = 'Échec de la mise à jour';
       updTextEl.textContent = 'Installe-la manuellement depuis GitHub : github.com/StarkillerVv/qc-radio — OK : fermer';
     }
   });
+}
+/* After a successful install, restart the app on the new code: a detached
+   helper closes us (gracefully, then by force if needed) and relaunches. */
+function relaunchSelf() {
+  var lines = [
+    "cat > /tmp/qcradio-relaunch.sh <<'EOF'",
+    '#!/bin/sh',
+    'sleep 1',
+    "luna-send -n 1 'luna://com.webos.applicationManager/closeByAppId' '{\"id\":\"com.starkillervv.qcradio\"}'",
+    'sleep 1',
+    "pkill -f 'com.starkillervv.qcradio' 2>/dev/null",
+    'sleep 1',
+    "luna-send -n 1 'luna://com.webos.applicationManager/launch' '{\"id\":\"com.starkillervv.qcradio\"}'",
+    'EOF',
+    'chmod +x /tmp/qcradio-relaunch.sh',
+    'nohup /tmp/qcradio-relaunch.sh >/dev/null 2>&1 &'
+  ];
+  execRaw(lines.join('\n'), function () {});
 }
 updYesEl.addEventListener('click', function () { if (updOpen && !updBusy && !updDone) { updChoice = 0; startUpdate(); } });
 updNoEl.addEventListener('click', function () { if (updOpen && !updBusy && !updDone) closeUpd(); });
