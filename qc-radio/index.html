@@ -13,7 +13,8 @@
   #ghead img { width: 84px; height: 84px; border-radius: 18px; margin-right: 22px; }
   #ghead h1 { font-size: 46px; font-weight: 700; margin: 0; letter-spacing: .5px; }
   #ghead .sub { font-size: 21px; color: #8fa6bb; margin: 4px 0 0 0; }
-  #grid { margin-top: 30px; }
+  #grid { margin-top: 30px; height: 864px; overflow-y: auto; position: relative; scrollbar-width: none; }
+  #grid::-webkit-scrollbar { display: none; }
   .tile {
     float: left; width: 272px; height: 202px; margin: 0 14px 14px 0;
     background: #f4f6f8; border: 4px solid transparent; border-radius: 16px;
@@ -228,6 +229,16 @@ function paintGrid() {
     tiles[i].className = 'tile' + (STATIONS[i].dark ? ' dark' : '') + (i === focusIdx ? ' focused' : '');
     tiles[i].querySelector('.onair').style.display = (i === cur && wantPlay) ? 'block' : 'none';
   }
+  ensureVisible();
+}
+/* The grid is taller than the screen now: scroll it so the focused
+   station is always fully visible. */
+function ensureVisible() {
+  var t = tiles[focusIdx];
+  if (!t) return;
+  var top = t.offsetTop, bottom = top + t.offsetHeight;
+  if (bottom > gridEl.scrollTop + gridEl.clientHeight) gridEl.scrollTop = bottom - gridEl.clientHeight;
+  else if (top < gridEl.scrollTop) gridEl.scrollTop = top;
 }
 
 /* ---------- player engine (same pattern as the QUB app) ---------- */
@@ -417,7 +428,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.0';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.1';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
