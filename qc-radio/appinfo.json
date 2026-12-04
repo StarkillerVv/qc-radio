@@ -1,0 +1,13 @@
+{
+  "appDescription": "Quebec radio player: 18 stations with their real logos, one black-screen button for listening in the dark.",
+  "icon": "icon.png",
+  "iconColor": "#04112e",
+  "id": "com.starkillervv.qcradio",
+  "largeIcon": "largeIcon.png",
+  "main": "index.html",
+  "splashBackground": "splash.png",
+  "title": "QC Radio",
+  "type": "web",
+  "vendor": "StarkillerVv",
+  "version": "1.0.7"
+}

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>QC Radio</title>
+<style>
+  html, body { margin:0; padding:0; color:#e8eef2; font-family: sans-serif; background:#0a0f16; }
+  body { background: linear-gradient(180deg, #101a28 0%, #0a0f16 55%); min-height: 100%; overflow: hidden; }
+
+  /* ---------- station grid ---------- */
+  #gridScreen { width: 1760px; margin: 0 auto; padding: 36px 0 0 0; }
+  #ghead { display: flex; align-items: center; }
+  #ghead img { width: 84px; height: 84px; border-radius: 18px; margin-right: 22px; }
+  #ghead h1 { font-size: 46px; font-weight: 700; margin: 0; letter-spacing: .5px; }
+  #ghead .sub { font-size: 21px; color: #8fa6bb; margin: 4px 0 0 0; }
+  #grid { margin-top: 30px; }
+  .tile {
+    float: left; width: 272px; height: 202px; margin: 0 14px 14px 0;
+    background: #f4f6f8; border: 4px solid transparent; border-radius: 16px;
+    box-sizing: border-box; cursor: pointer; position: relative;
+    box-shadow: 0 8px 22px rgba(0,0,0,.35);
+  }
+  .tile:nth-child(6n) { margin-right: 0; }
+  .tile.dark { background: #0d1b2e; }
+  .tile.focused { border-color: #e8b34b; box-shadow: 0 0 0 2px #e8b34b, 0 10px 26px rgba(0,0,0,.5); }
+  .tile .logo {
+    height: 128px; display: flex; align-items: center; justify-content: center; padding: 10px 14px 0 14px;
+  }
+  .tile .logo img { max-width: 238px; max-height: 112px; }
+  .tile .tname { text-align: center; font-size: 22px; font-weight: 700; color: #16202c; margin-top: 4px; }
+  .tile .tsub { text-align: center; font-size: 16px; color: #5a6a7a; margin-top: 1px; }
+  .tile.dark .tname { color: #e8eef2; }
+  .tile.dark .tsub { color: #8fa6bb; }
+  .tile .onair {
+    position: absolute; top: 10px; right: 12px; width: 14px; height: 14px; border-radius: 50%;
+    background: #e8321f; display: none; animation: pulse 1.6s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  #ghint { clear: both; text-align: center; font-size: 20px; color: #6d8299; padding-top: 10px; }
+
+  /* ---------- player ---------- */
+  #playerScreen { display: none; width: 1100px; margin: 0 auto; padding: 52px 0 0 0; text-align: center; }
+  #plogo {
+    width: 600px; height: 300px; margin: 0 auto; background: #f4f6f8; border-radius: 22px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 16px 44px rgba(0,0,0,.5);
+  }
+  #plogo.dark { background: #0d1b2e; }
+  #plogo img { max-width: 520px; max-height: 230px; }
+  #pname { font-size: 50px; font-weight: 700; margin: 30px 0 0 0; }
+  #psub { font-size: 25px; color: #8fa6bb; margin-top: 6px; }
+  #plive { margin-top: 16px; font-size: 24px; letter-spacing: 4px; color: #8fa6bb; }
+  #plive .dot {
+    display: inline-block; width: 16px; height: 16px; border-radius: 50%;
+    background: #5a6a7a; margin-right: 12px; vertical-align: 1px;
+  }
+  #plive.on { color: #ff6b5e; }
+  #plive.on .dot { background: #e8321f; animation: pulse 1.6s ease-in-out infinite; }
+  #prow { display: flex; align-items: center; justify-content: center; margin-top: 34px; }
+  #playbtn {
+    width: 190px; height: 190px; border-radius: 50%;
+    background: #16202c; border: 4px solid #26374a; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 14px 40px rgba(0,0,0,.45);
+  }
+  #playbtn.focused, #blackbtn.focused { border-color: #e8b34b; box-shadow: 0 0 0 2px #e8b34b, 0 14px 40px rgba(0,0,0,.45); }
+  #tri {
+    width: 0; height: 0; margin-left: 18px;
+    border-top: 38px solid transparent; border-bottom: 38px solid transparent;
+    border-left: 60px solid #e8eef2;
+  }
+  #bars { display: none; }
+  #bars span { display: inline-block; width: 22px; height: 76px; background: #e8eef2; border-radius: 5px; }
+  #bars span + span { margin-left: 20px; }
+  #pstatus { margin-top: 26px; font-size: 28px; min-height: 36px; }
+  #blackbtn {
+    margin: 34px auto 0 auto; width: 520px; padding: 17px 0;
+    background: #16202c; border: 4px solid #26374a; border-radius: 14px; cursor: pointer;
+    font-size: 26px; color: #e8eef2;
+  }
+  #blackbtn .moon { color: #8fa6bb; margin-right: 12px; }
+  #phint { margin-top: 20px; font-size: 20px; color: #6d8299; }
+
+  /* ---------- black screen ---------- */
+  #black {
+    display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0;
+    background: #000; z-index: 99;
+  }
+  #blackhint {
+    position: absolute; left: 0; right: 0; bottom: 70px; text-align: center;
+    font-size: 23px; color: #2c2c2c; opacity: 1; transition: opacity 1.2s;
+  }
+  #blackhint.fade { opacity: 0; }
+</style>
+</head>
+<body>
+
+<div id="gridScreen">
+  <div id="ghead">
+    <img src="largeIcon.png">
+    <div>
+      <h1>QC Radio</h1>
+      <p class="sub">Les radios du Québec, en direct</p>
+    </div>
+  </div>
+  <div id="grid"></div>
+  <div id="ghint">Flèches : choisir &nbsp;•&nbsp; OK : écouter &nbsp;•&nbsp; Retour : quitter</div>
+</div>
+
+<div id="playerScreen">
+  <div id="plogo"><img id="plogoimg" src=""></div>
+  <div id="pname"></div>
+  <div id="psub"></div>
+  <div id="plive"><span class="dot"></span>EN DIRECT</div>
+  <div id="prow">
+    <div id="playbtn" class="focused">
+      <div id="tri"></div>
+      <div id="bars"><span></span><span></span></div>
+    </div>
+  </div>
+  <div id="pstatus">Connexion…</div>
+  <div id="blackbtn"><span class="moon">●</span>Écran noir</div>
+  <div id="phint">OK : lecture / pause &nbsp;•&nbsp; ◀ ▶ : station voisine &nbsp;•&nbsp; Retour : liste des stations</div>
+</div>
+
+<div id="black"><div id="blackhint">Une touche pour réveiller l'écran — la radio continue</div></div>
+
+<audio id="player" preload="none"></audio>
+
+<script>
+var STW = 'https://playerservices.streamtheworld.com/api/livestream-redirect/';
+var QUB_STREAMS = [
+  STW + 'QUB_RADIOAAC_SC',
+  'https://18513.live.streamtheworld.com:443/QUB_RADIOAAC_SC',
+  'https://26313.live.streamtheworld.com:443/QUB_RADIOAAC_SC',
+  'https://18303.live.streamtheworld.com:443/QUB_RADIOAAC_SC',
+  'https://18213.live.streamtheworld.com:443/QUB_RADIOAAC_SC',
+  'https://27053.live.streamtheworld.com:443/QUB_RADIOAAC_SC',
+  'https://14223.live.streamtheworld.com:443/QUB_RADIOAAC_SC',
+  'https://26293.live.streamtheworld.com:443/QUB_RADIOAAC_SC'
+];
+
+var STATIONS = [
+  { id: 'beat',     name: 'The Beat 92.5',  sub: 'Montréal • Hits',          streams: [STW + 'CKBEFMAAC_SC'] },
+  { id: 'fm93',     name: 'FM93 93.3',      sub: 'Québec • Parole',          streams: [STW + 'CJMFFMAAC_SC'] },
+  { id: 'energie',  name: 'Énergie 94.3',   sub: 'Montréal • Musique',       streams: [STW + 'CKMFFMAAC_SC'] },
+  { id: 'premiere', name: 'ICI Première',   sub: '95.1 Montréal • Radio-Canada', streams: ['http://playerservices.streamtheworld.com/api/livestream-redirect/CBFFM_SRC.mp3', STW + 'CBFFM_SRC.mp3'] },
+  { id: 'ckoi',     name: 'CKOI 96.9',      sub: 'Montréal • Musique',       streams: [STW + 'CKOIFMAAC_SC'] },
+  { id: 'chom',     name: 'CHOM 97.7',      sub: 'Montréal • Rock',          streams: [STW + 'CHOMFMAAC_SC'] },
+  { id: 'radiox',   name: 'Radio X 98.1',   sub: 'Québec • CHOI',            streams: ['http://icecast-choi.rncm.ca/choi.mp3'] },
+  { id: 'n985',     name: '98.5 FM',        sub: 'Montréal • Parole',        streams: [STW + 'CHMPFMAAC_SC'] },
+  { id: 'wknd',     name: 'WKND 99.5',      sub: 'Montréal • Musique',       streams: ['https://stream-cjpx-rr01.leclerccom.com/cjpx.aac'], dark: true },
+  { id: 'musique',  name: 'ICI Musique',    sub: '100.7 Montréal • Radio-Canada', streams: [STW + 'CBFXFM_SRC.mp3'] },
+  { id: 'blvd',     name: 'BLVD 102.1',     sub: 'Québec • Musique',         streams: ['https://stream-cfel-rr01.leclerccom.com/cfel.mp3'] },
+  { id: 'outaouais',name: '104.7 Outaouais',sub: 'Gatineau • Parole',        streams: ['https://29318.live.streamtheworld.com/CKOFFMAAC_SC', STW + 'CKOFFMAAC_SC'] },
+  { id: 'rythme',   name: 'Rythme 105.7',   sub: 'Montréal • Musique',       streams: [STW + 'CFGLFMAAC_SC'] },
+  { id: 'mauricie', name: '106.9 Mauricie', sub: 'Trois-Rivières • Parole',  streams: [STW + 'CKOBFMAAC_SC'] },
+  { id: 'rouge',    name: 'Rouge 107.3',    sub: 'Montréal • Musique',       streams: [STW + 'CITEFMAAC_SC'] },
+  { id: 'qub',      name: 'QUB radio',      sub: 'Numérique • Parole',       streams: QUB_STREAMS },
+  { id: 'tsn',      name: 'TSN 690',        sub: 'Montréal • Sports',        streams: [STW + 'CKGMAMAAC_SC'] },
+  { id: 'cjad',     name: 'CJAD 800',       sub: 'Montréal • News Talk',     streams: ['https://26733.live.streamtheworld.com/CJADAM_SC'] }
+];
+var COLS = 6;
+/* The RCA remote's Back can arrive as several codes; the TV may also take
+   it before the app sees it (the history trap below covers that case). */
+function isBack(k) { return k === 461 || k === 10009 || k === 27 || k === 412 || k === 174 || k === 158; }
+
+var audio = document.getElementById('player');
+var gridEl = document.getElementById('grid');
+var gridScreen = document.getElementById('gridScreen');
+var playerScreen = document.getElementById('playerScreen');
+var blackEl = document.getElementById('black');
+var blackHint = document.getElementById('blackhint');
+var statusEl = document.getElementById('pstatus');
+var liveEl = document.getElementById('plive');
+var triEl = document.getElementById('tri');
+var barsEl = document.getElementById('bars');
+var playBtn = document.getElementById('playbtn');
+var blackBtn = document.getElementById('blackbtn');
+
+var tiles = [];
+var focusIdx = 0;
+var screen = 'grid';        // 'grid' | 'player'
+var cur = -1;               // station index in the player, -1 = none
+var pfocus = 0;             // player focus: 0 = play button, 1 = black button
+var wantPlay = false;
+var streamIdx = 0;
+var retryTimer = null;
+var stallTimer = null;
+var blackHintTimer = null;
+
+/* ---------- grid ---------- */
+function buildGrid() {
+  for (var i = 0; i < STATIONS.length; i++) {
+    (function (idx) {
+      var s = STATIONS[idx];
+      var t = document.createElement('div');
+      t.className = 'tile' + (s.dark ? ' dark' : '');
+      t.innerHTML = '<div class="onair"></div><div class="logo"><img src="logos/' + s.id + '.png"></div>' +
+        '<div class="tname">' + s.name + '</div><div class="tsub">' + s.sub + '</div>';
+      t.addEventListener('click', function () { focusIdx = idx; paintGrid(); openPlayer(idx); });
+      gridEl.appendChild(t);
+      tiles.push(t);
+    })(i);
+  }
+}
+function paintGrid() {
+  for (var i = 0; i < tiles.length; i++) {
+    tiles[i].className = 'tile' + (STATIONS[i].dark ? ' dark' : '') + (i === focusIdx ? ' focused' : '');
+    tiles[i].querySelector('.onair').style.display = (i === cur && wantPlay) ? 'block' : 'none';
+  }
+}
+
+/* ---------- player engine (same pattern as the QUB app) ---------- */
+function setStatus(t) { statusEl.textContent = t; }
+function paintPlayer() {
+  var playing = wantPlay && !audio.paused;
+  triEl.style.display = playing ? 'none' : 'block';
+  barsEl.style.display = playing ? 'block' : 'none';
+  liveEl.className = playing ? 'on' : '';
+  playBtn.className = pfocus === 0 ? 'focused' : '';
+  blackBtn.className = pfocus === 1 ? 'focused' : '';
+}
+function clearTimers() {
+  if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+  if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
+}
+function connect() {
+  clearTimers();
+  var streams = STATIONS[cur].streams;
+  setStatus(streamIdx === 0 ? 'Connexion…' : 'Reconnexion…');
+  audio.src = streams[streamIdx];
+  audio.load();
+  var p = audio.play();
+  if (p && p.catch) p.catch(function () {
+    if (!wantPlay) { setStatus('Appuyez sur OK pour écouter'); paintPlayer(); }
+  });
+  stallTimer = setTimeout(function () {
+    if (wantPlay && audio.readyState < 3) failover();
+  }, 12000);
+}
+function failover() {
+  if (!wantPlay) return;
+  var streams = STATIONS[cur].streams;
+  streamIdx++;
+  if (streamIdx >= streams.length) {
+    streamIdx = 0;
+    setStatus('Reconnexion…');
+    retryTimer = setTimeout(function () { if (wantPlay) connect(); }, 10000);
+    audio.removeAttribute('src');
+    audio.load();
+    return;
+  }
+  connect();
+}
+function playStation(idx) {
+  cur = idx;
+  wantPlay = true;
+  streamIdx = 0;
+  var s = STATIONS[idx];
+  document.getElementById('plogoimg').src = 'logos/' + s.id + '.png';
+  document.getElementById('plogo').className = s.dark ? 'dark' : '';
+  document.getElementById('pname').textContent = s.name;
+  document.getElementById('psub').textContent = s.sub;
+  connect();
+  paintPlayer();
+}
+function stopPlayback() {
+  wantPlay = false;
+  clearTimers();
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+}
+function pausePlayback() {
+  wantPlay = false;
+  clearTimers();
+  audio.pause();
+  audio.removeAttribute('src');
+  audio.load();
+  setStatus('En pause');
+  paintPlayer();
+  paintGrid();
+}
+function resumePlayback() {
+  wantPlay = true;
+  streamIdx = 0;
+  connect();
+  paintPlayer();
+  paintGrid();
+}
+function togglePlay() {
+  if (wantPlay) pausePlayback(); else resumePlayback();
+}
+
+/* ---------- screens ---------- */
+function openPlayer(idx) {
+  screen = 'player';
+  try { history.pushState({ qc: 'player' }, ''); } catch (err) {}
+  pfocus = 0;
+  gridScreen.style.display = 'none';
+  playerScreen.style.display = 'block';
+  playStation(idx);
+  paintGrid();
+}
+function closePlayer() {
+  stopPlayback();
+  cur = -1;
+  screen = 'grid';
+  playerScreen.style.display = 'none';
+  gridScreen.style.display = 'block';
+  paintGrid();
+  paintPlayer();
+}
+function showBlack() {
+  blackEl.style.display = 'block';
+  blackHint.className = '';
+  if (blackHintTimer) clearTimeout(blackHintTimer);
+  blackHintTimer = setTimeout(function () { blackHint.className = 'fade'; }, 3500);
+}
+function hideBlack() {
+  blackEl.style.display = 'none';
+  if (blackHintTimer) { clearTimeout(blackHintTimer); blackHintTimer = null; }
+}
+
+audio.addEventListener('playing', function () {
+  if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
+  if (cur >= 0) setStatus('À l’écoute — ' + STATIONS[cur].name + ' en direct');
+  paintPlayer();
+  paintGrid();
+});
+audio.addEventListener('waiting', function () { if (wantPlay) setStatus('Reconnexion…'); });
+audio.addEventListener('error', function () { if (wantPlay) failover(); });
+audio.addEventListener('ended', function () { if (wantPlay) failover(); });
+audio.addEventListener('pause', paintPlayer);
+
+playBtn.addEventListener('click', function () { pfocus = 0; togglePlay(); });
+blackBtn.addEventListener('click', function () { pfocus = 1; paintPlayer(); showBlack(); });
+
+document.addEventListener('keydown', function (e) {
+  var k = e.keyCode;
+  // Black screen: any key wakes the screen, and does nothing else.
+  if (blackEl.style.display === 'block') {
+    hideBlack();
+    e.preventDefault();
+    return;
+  }
+  if (screen === 'grid') {
+    var row = Math.floor(focusIdx / COLS);
+    if (k === 37) { if (focusIdx % COLS > 0) focusIdx--; }              // left
+    else if (k === 39) { if (focusIdx % COLS < COLS - 1 && focusIdx < STATIONS.length - 1) focusIdx++; } // right
+    else if (k === 38) { focusIdx = Math.max(0, focusIdx - COLS); }     // up
+    else if (k === 40) { focusIdx = Math.min(STATIONS.length - 1, focusIdx + COLS); } // down
+    else if (k === 13) { openPlayer(focusIdx); e.preventDefault(); return; }
+    else if (isBack(k)) { if (window.webOS && webOS.platformBack) webOS.platformBack(); return; }
+    else return;
+    paintGrid();
+    e.preventDefault();
+    return;
+  }
+  // player screen
+  if (k === 38 || k === 40) { pfocus = pfocus === 0 ? 1 : 0; paintPlayer(); e.preventDefault(); }
+  else if (k === 13 || k === 179) {
+    if (k === 13 && pfocus === 1) showBlack();
+    else togglePlay();
+    e.preventDefault();
+  }
+  else if (k === 415) { if (!wantPlay) resumePlayback(); e.preventDefault(); }
+  else if (k === 19 || k === 413) { if (wantPlay) pausePlayback(); e.preventDefault(); }
+  else if (k === 37) { playStation((cur + STATIONS.length - 1) % STATIONS.length); e.preventDefault(); }
+  else if (k === 39) { playStation((cur + 1) % STATIONS.length); e.preventDefault(); }
+  else if (isBack(k)) { closePlayer(); e.preventDefault(); }
+});
+
+/* History trap: on this TV the system Back key can close the app without
+   the app ever seeing the key. A spare history state makes the system go
+   "back" inside the page instead: player -> grid, grid -> exit. */
+try { history.pushState({ qc: 'grid' }, ''); } catch (err) {}
+window.addEventListener('popstate', function () {
+  if (screen === 'player') closePlayer();
+  else if (window.webOS && webOS.platformBack) webOS.platformBack();
+});
+
+buildGrid();
+paintGrid();
+</script>
+</body>
+</html>
