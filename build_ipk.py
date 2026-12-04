@@ -12,6 +12,7 @@ import gzip
 import io
 import json
 import os
+import re
 import sys
 import tarfile
 import time
@@ -31,6 +32,13 @@ def main():
     appinfo = json.load(open(appinfo_path))
     appinfo["version"] = version
     json.dump(appinfo, open(appinfo_path, "w"), indent=2, sort_keys=True)
+
+    # Keep the app's built-in update check in sync with the package version.
+    index_path = os.path.join(SRC, "index.html")
+    html = open(index_path).read()
+    html = re.sub(r"var APP_VERSION = '[^']*';",
+                  f"var APP_VERSION = '{version}';", html, count=1)
+    open(index_path, "w").write(html)
 
     installed_size = sum(os.path.getsize(os.path.join(SRC, f)) for f in FILES)
     installed_size += sum(os.path.getsize(os.path.join(SRC, "logos", f)) for f in LOGOS)

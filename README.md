@@ -38,6 +38,10 @@ their respective stations.
 If a stream drops or stalls, the player rotates through the station's
 fallback servers and reconnects on its own.
 
+At launch, the app checks this repo's Releases for a newer version and
+shows a notice on the station grid when one exists (silent if you're up to
+date or offline).
+
 ## Install
 
 You need a rooted webOS TV (Homebrew Channel) or developer mode.
