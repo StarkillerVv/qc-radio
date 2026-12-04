@@ -39,9 +39,12 @@ their respective stations.
 If a stream drops or stalls, the player rotates through the station's
 fallback servers and reconnects on its own.
 
-At launch, the app checks this repo's Releases for a newer version and
-shows a notice on the station grid when one exists (silent if you're up to
-date or offline).
+At launch, the app checks this repo's Releases for a newer version. If one
+exists, a pop-up asks whether to install it now: pick **Oui** and the app
+downloads and installs the new `.ipk` itself, then asks you to reopen it.
+Self-install uses the webosbrew Homebrew Channel root exec service, so it
+needs a rooted TV; on a non-rooted TV the install fails and the pop-up
+points back here. Silent if you're up to date or offline.
 
 ## Install
 

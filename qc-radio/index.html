@@ -37,7 +37,12 @@
   }
   @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
   #ghint { clear: both; text-align: center; font-size: 20px; color: #6d8299; padding-top: 10px; }
-  #updbar { display: none; clear: both; margin-top: 16px; padding: 12px 18px; background: #14304a; border: 1px solid #d8a928; border-radius: 12px; color: #ffd75e; font-size: 22px; text-align: center; }
+  #upd { display: none; position: fixed; left: 0; top: 0; width: 100%; height: 100%; background: rgba(4, 8, 12, .78); z-index: 40; }
+  #updcard { width: 780px; margin: 290px auto 0 auto; background: #101a28; border: 2px solid #d8a928; border-radius: 20px; padding: 42px 46px; text-align: center; }
+  #updtitle { font-size: 38px; font-weight: 700; color: #ffd75e; margin: 0 0 14px 0; }
+  #updtext { font-size: 26px; color: #eef3f8; margin: 0 0 32px 0; line-height: 1.45; }
+  .updbtn { display: inline-block; width: 210px; margin: 0 12px; padding: 16px 0; border-radius: 14px; background: #1b2a3d; border: 3px solid #33506e; color: #eef3f8; font-size: 28px; font-weight: 700; }
+  .updbtn.focused { background: #d8a928; border-color: #ffd75e; color: #10131a; }
 
   /* ---------- player ---------- */
   #playerScreen { display: none; width: 1100px; margin: 0 auto; padding: 52px 0 0 0; text-align: center; }
@@ -105,7 +110,11 @@
     </div>
   </div>
   <div id="grid"></div>
-  <div id="updbar"></div>
+  <div id="upd"><div id="updcard">
+    <p id="updtitle">Mise à jour disponible</p>
+    <p id="updtext"></p>
+    <div id="updbtns"><span class="updbtn" id="updyes">Oui</span><span class="updbtn" id="updno">Non</span></div>
+  </div></div>
   <div id="ghint">Flèches : choisir &nbsp;•&nbsp; OK : écouter &nbsp;•&nbsp; Retour : quitter</div>
 </div>
 
@@ -343,6 +352,22 @@ blackBtn.addEventListener('click', function () { pfocus = 1; paintPlayer(); show
 
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode;
+  // Update popup is modal: it takes every key while it is open.
+  if (updOpen) {
+    if (updBusy) { e.preventDefault(); return; }
+    if (updDone) {
+      if (k === 13 || isBack(k)) {
+        if (updDone === 'ok') { if (window.webOS && webOS.platformBack) webOS.platformBack(); }
+        else closeUpd();
+        e.preventDefault();
+      }
+      return;
+    }
+    if (k === 37 || k === 39) { updChoice = updChoice === 0 ? 1 : 0; paintUpd(); e.preventDefault(); }
+    else if (k === 13) { if (updChoice === 0) startUpdate(); else closeUpd(); e.preventDefault(); }
+    else if (isBack(k)) { closeUpd(); e.preventDefault(); }
+    return;
+  }
   // Black screen: any key wakes the screen, and does nothing else.
   if (blackEl.style.display === 'block') {
     hideBlack();
@@ -385,8 +410,19 @@ window.addEventListener('popstate', function () {
   else if (window.webOS && webOS.platformBack) webOS.platformBack();
 });
 
-/* ---------- update check (GitHub Releases, once per launch) ---------- */
-var APP_VERSION = '1.0.9';   /* stamped by build_ipk.py at build time */
+/* ---------- update check + self-install (GitHub Releases) ---------- */
+var APP_VERSION = '1.1.0';   /* stamped by build_ipk.py at build time */
+var updInfo = null;          /* { tag, url } when a newer release exists */
+var updOpen = false;
+var updChoice = 0;           /* 0 = Oui, 1 = Non */
+var updBusy = false;
+var updDone = '';            /* '' | 'ok' | 'err' */
+var updEl = document.getElementById('upd');
+var updTitleEl = document.getElementById('updtitle');
+var updTextEl = document.getElementById('updtext');
+var updBtnsEl = document.getElementById('updbtns');
+var updYesEl = document.getElementById('updyes');
+var updNoEl = document.getElementById('updno');
 function verNewer(a, b) {
   var pa = a.split('.'), pb = b.split('.');
   for (var i = 0; i < 3; i++) {
@@ -403,16 +439,88 @@ function checkUpdate() {
   x.onreadystatechange = function () {
     if (x.readyState !== 4 || x.status !== 200) return;
     try {
-      var tag = (JSON.parse(x.responseText).tag_name || '').replace(/^v/, '');
+      var rel = JSON.parse(x.responseText);
+      var tag = (rel.tag_name || '').replace(/^v/, '');
       if (tag && verNewer(tag, APP_VERSION)) {
-        var el = document.getElementById('updbar');
-        el.textContent = 'Mise à jour disponible : v' + tag + ' — github.com/StarkillerVv/qc-radio';
-        el.style.display = 'block';
+        var assets = rel.assets || [];
+        for (var i = 0; i < assets.length; i++) {
+          if (/\.ipk$/.test(assets[i].name || '')) {
+            updInfo = { tag: tag, url: assets[i].browser_download_url };
+            openUpd();
+            break;
+          }
+        }
       }
     } catch (e) {}
   };
   try { x.send(); } catch (e) {}
 }
+function paintUpd() {
+  updYesEl.className = 'updbtn' + (updChoice === 0 ? ' focused' : '');
+  updNoEl.className = 'updbtn' + (updChoice === 1 ? ' focused' : '');
+}
+function openUpd() {
+  updOpen = true; updChoice = 0; updBusy = false; updDone = '';
+  updTitleEl.textContent = 'Mise à jour disponible';
+  updTextEl.textContent = 'QC Radio v' + updInfo.tag + ' est disponible. Voulez-vous l\u2019installer maintenant?';
+  updBtnsEl.style.display = 'block';
+  updEl.style.display = 'block';
+  paintUpd();
+}
+function closeUpd() { updOpen = false; updEl.style.display = 'none'; }
+/* Root exec through the Homebrew Channel service (same pattern as Audio Restart). */
+function execRaw(cmd, cb) {
+  if (typeof PalmServiceBridge === 'undefined') {
+    cb('PalmServiceBridge not available in this app.', null);
+    return;
+  }
+  var answered = false;
+  var bridge = new PalmServiceBridge();
+  bridge.onservicecallback = function (msg) {
+    if (answered) return;
+    answered = true;
+    var res = null;
+    try { res = JSON.parse(msg); } catch (e) { }
+    if (!res) { cb('Bad reply from Homebrew service: ' + msg, null); return; }
+    if (res.returnValue === false) {
+      cb('Homebrew exec failed: ' + (res.errorText || msg), null);
+      return;
+    }
+    cb(null, res.stdoutString || '');
+  };
+  try {
+    bridge.call('luna://org.webosbrew.hbchannel.service/exec',
+                JSON.stringify({ command: cmd }));
+  } catch (e) {
+    if (!answered) { answered = true; cb('Call failed: ' + e, null); }
+    return;
+  }
+  setTimeout(function () {
+    if (!answered) { answered = true; cb('No answer after 60s.', null); }
+  }, 60000);
+}
+function startUpdate() {
+  updBusy = true;
+  updBtnsEl.style.display = 'none';
+  updTextEl.textContent = 'Téléchargement et installation en cours…';
+  var cmd = "curl -sL '" + updInfo.url + "' -o /tmp/qcradio-update.ipk && " +
+    "luna-send -w 30000 -i 'luna://com.webos.appInstallService/dev/install' " +
+    "'{\"id\":\"com.starkillervv.qcradio\",\"ipkUrl\":\"/tmp/qcradio-update.ipk\",\"subscribe\":true}'";
+  execRaw(cmd, function (err, out) {
+    updBusy = false;
+    if (!err && out && out.indexOf('"returnValue":true') >= 0) {
+      updDone = 'ok';
+      updTitleEl.textContent = 'Mise à jour installée!';
+      updTextEl.textContent = 'Ferme et rouvre l\u2019application pour terminer. OK : fermer';
+    } else {
+      updDone = 'err';
+      updTitleEl.textContent = 'Échec de la mise à jour';
+      updTextEl.textContent = 'Installe-la manuellement depuis GitHub : github.com/StarkillerVv/qc-radio — OK : fermer';
+    }
+  });
+}
+updYesEl.addEventListener('click', function () { if (updOpen && !updBusy && !updDone) { updChoice = 0; startUpdate(); } });
+updNoEl.addEventListener('click', function () { if (updOpen && !updBusy && !updDone) closeUpd(); });
 
 buildGrid();
 paintGrid();
