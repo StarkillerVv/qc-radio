@@ -171,7 +171,13 @@ var STATIONS = [
   { id: 'tsn',      name: 'TSN 690',        sub: 'Montréal • Sports',        streams: [STW + 'CKGMAMAAC_SC'] },
   { id: 'cjad',     name: 'CJAD 800',       sub: 'Montréal • News Talk',     streams: ['https://26733.live.streamtheworld.com/CJADAM_SC'] },
   { id: 'noel',     name: 'La radio de Noël', sub: 'Musique de Noël • Webradio', streams: ['https://stream2.jupinfo.fr:8443/radiodenoel', 'http://live1.jupinfo.fr:8000/radiodenoel', 'https://listen.radioking.com/radio/105919/stream/144850'] },
-  { id: 'xmas',     name: 'Christmas Lounge', sub: 'Noël • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3', 'https://ice3.somafm.com/christmas-128-mp3'] }
+  { id: 'xmas',     name: 'Christmas Lounge', sub: 'Noël • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3', 'https://ice3.somafm.com/christmas-128-mp3'] },
+  { id: 'boot',     name: 'Boot Liquor',    sub: 'Country • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/bootliquor-128-mp3', 'https://ice2.somafm.com/bootliquor-128-mp3', 'https://ice3.somafm.com/bootliquor-128-mp3'] },
+  { id: 'paradise', name: 'Radio Paradise', sub: 'Rock • É.-U.',           streams: ['https://stream.radioparadise.com/mp3-192', 'https://stream.radioparadise.com/aac-320'] },
+  { id: 'coast70',  name: 'Left Coast 70s', sub: 'Années 70 • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/seventies-128-mp3', 'https://ice2.somafm.com/seventies-128-mp3', 'https://ice3.somafm.com/seventies-128-mp3'] },
+  { id: 'groove',   name: 'Groove Salad',   sub: 'Électro chill • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/groovesalad-128-mp3', 'https://ice2.somafm.com/groovesalad-128-mp3', 'https://ice3.somafm.com/groovesalad-128-mp3'] },
+  { id: 'sonic',    name: 'Sonic Universe', sub: 'Jazz • SomaFM (É.-U.)',   streams: ['https://ice1.somafm.com/sonicuniverse-128-mp3', 'https://ice2.somafm.com/sonicuniverse-128-mp3', 'https://ice3.somafm.com/sonicuniverse-128-mp3'] },
+  { id: 'fluid',    name: 'Fluid',          sub: 'Hip-hop soul • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/fluid-128-mp3', 'https://ice2.somafm.com/fluid-128-mp3', 'https://ice3.somafm.com/fluid-128-mp3'] }
 ];
 var COLS = 6;
 /* The RCA remote's Back can arrive as several codes; the TV may also take
@@ -411,7 +417,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.1.0';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.0';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */

@@ -1,6 +1,6 @@
 # QC Radio — Québec radio player for webOS TVs
 
-A simple radio player for rooted LG webOS TVs: **20 stations** in a
+A simple radio player for rooted LG webOS TVs: **26 stations** in a
 logo grid, one click to listen, and an **Écran noir** (black screen) button
 on the player for listening in the dark while the station keeps playing.
 
@@ -23,6 +23,9 @@ In dial order, lowest number first:
 | Rouge 107.3 (Montréal) | QUB radio (numérique) |
 | TSN 690 (Montréal) | CJAD 800 (Montréal) |
 | La radio de Noël (webradio) | Christmas Lounge — SomaFM (USA) |
+| Boot Liquor — country (SomaFM) | Radio Paradise — rock (USA) |
+| Left Coast 70s (SomaFM) | Groove Salad — electro chill (SomaFM) |
+| Sonic Universe — jazz (SomaFM) | Fluid — hip-hop soul (SomaFM) |
 
 All streams are the stations' official live feeds. Station logos belong to
 their respective stations.
