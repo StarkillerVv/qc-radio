@@ -160,7 +160,9 @@ var STATIONS = [
   { id: 'rouge',    name: 'Rouge 107.3',    sub: 'Montréal • Musique',       streams: [STW + 'CITEFMAAC_SC'] },
   { id: 'qub',      name: 'QUB radio',      sub: 'Numérique • Parole',       streams: QUB_STREAMS },
   { id: 'tsn',      name: 'TSN 690',        sub: 'Montréal • Sports',        streams: [STW + 'CKGMAMAAC_SC'] },
-  { id: 'cjad',     name: 'CJAD 800',       sub: 'Montréal • News Talk',     streams: ['https://26733.live.streamtheworld.com/CJADAM_SC'] }
+  { id: 'cjad',     name: 'CJAD 800',       sub: 'Montréal • News Talk',     streams: ['https://26733.live.streamtheworld.com/CJADAM_SC'] },
+  { id: 'noel',     name: 'La radio de Noël', sub: 'Musique de Noël • Webradio', streams: ['https://stream2.jupinfo.fr:8443/radiodenoel', 'http://live1.jupinfo.fr:8000/radiodenoel', 'https://listen.radioking.com/radio/105919/stream/144850'] },
+  { id: 'xmas',     name: 'Christmas Lounge', sub: 'Noël • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3', 'https://ice3.somafm.com/christmas-128-mp3'] }
 ];
 var COLS = 6;
 /* The RCA remote's Back can arrive as several codes; the TV may also take
@@ -384,7 +386,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check (GitHub Releases, once per launch) ---------- */
-var APP_VERSION = '1.0.8';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.0.9';   /* stamped by build_ipk.py at build time */
 function verNewer(a, b) {
   var pa = a.split('.'), pb = b.split('.');
   for (var i = 0; i < 3; i++) {
