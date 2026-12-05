@@ -365,7 +365,12 @@ function dimBacklight() {
     if (!m) return;
     savedBacklight = parseInt(m[1], 10);
     try { localStorage.setItem('qcradio_bl', String(savedBacklight)); } catch (e) {}
-    execRaw("luna-send -n 1 'luna://com.webos.settingsservice/setSystemSettings' '{\"category\":\"picture\",\"settings\":{\"backlight\":0}}'", function () {});
+    execRaw("luna-send -n 1 'luna://com.webos.settingsservice/setSystemSettings' '{\"category\":\"picture\",\"settings\":{\"backlight\":0}}'", function () {
+      /* Backlight 0 is the panel minimum, not fully off — also try the
+         system's real screen-off (audio keeps playing). No-op if the
+         firmware doesn't have it. */
+      execRaw("luna-send -n 1 'luna://com.webos.service.tvpower/power/turnOffScreen' '{}'", function () {});
+    });
   });
 }
 function restoreBacklight() {
@@ -373,6 +378,7 @@ function restoreBacklight() {
   if (v < 0) { try { v = parseInt(localStorage.getItem('qcradio_bl') || '-1', 10); } catch (e) {} }
   savedBacklight = -1;
   try { localStorage.removeItem('qcradio_bl'); } catch (e) {}
+  execRaw("luna-send -n 1 'luna://com.webos.service.tvpower/power/turnOnScreen' '{}'", function () {});
   if (v >= 0) execRaw("luna-send -n 1 'luna://com.webos.settingsservice/setSystemSettings' '{\"category\":\"picture\",\"settings\":{\"backlight\":" + v + "}}'", function () {});
 }
 window.addEventListener('beforeunload', function () { if (blackEl.style.display === 'block') restoreBacklight(); });
@@ -452,7 +458,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.5';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.6';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
