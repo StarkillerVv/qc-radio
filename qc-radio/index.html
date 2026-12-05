@@ -355,31 +355,69 @@ function hideBlack() {
   restoreBacklight();
 }
 /* Écran noir also drops the TV backlight to 0 (an LCD showing black pixels
-   still glows). The previous level is restored on wake — and at next launch
-   if the app ever died while black. Needs the root exec service. */
+   still glows) and asks the system for a full screen-off. The previous level
+   is persisted to files a dead app can't lose, and a detached watchdog
+   restores it if the app ever dies while black. Root exec service only. */
 var savedBacklight = -1;
+var blTouchTimer = null;
+function blSetCmd(v) {
+  return "luna-send -n 1 'luna://com.webos.settingsservice/setSystemSettings' '{\"category\":\"picture\",\"settings\":{\"backlight\":" + v + "}}'";
+}
 function dimBacklight() {
   execRaw("luna-send -n 1 -f 'luna://com.webos.settingsservice/getSystemSettings' '{\"category\":\"picture\",\"keys\":[\"backlight\"]}'", function (err, out) {
     if (err || !out) return;
     var m = /"backlight"\s*:\s*(\d+)/.exec(out);
     if (!m) return;
     savedBacklight = parseInt(m[1], 10);
-    try { localStorage.setItem('qcradio_bl', String(savedBacklight)); } catch (e) {}
-    execRaw("luna-send -n 1 'luna://com.webos.settingsservice/setSystemSettings' '{\"category\":\"picture\",\"settings\":{\"backlight\":0}}'", function () {
-      /* Backlight 0 is the panel minimum, not fully off — also try the
-         system's real screen-off (audio keeps playing). No-op if the
-         firmware doesn't have it. */
+    execRaw('echo ' + savedBacklight + ' > /tmp/qcradio_bl.txt; echo ' + savedBacklight + ' > /media/developer/qcradio_bl.txt; date +%s > /tmp/qcradio_black_on', function () {});
+    execRaw(blSetCmd(0), function () {
       execRaw("luna-send -n 1 'luna://com.webos.service.tvpower/power/turnOffScreen' '{}'", function () {});
+      startBlWatchdog();
     });
+    if (blTouchTimer) clearInterval(blTouchTimer);
+    blTouchTimer = setInterval(function () { execRaw('date +%s > /tmp/qcradio_black_on', function () {}); }, 15000);
   });
 }
+function startBlWatchdog() {
+  var lines = [
+    "cat > /tmp/qcradio-blwatch.sh <<'EOF'",
+    '#!/bin/sh',
+    'while [ -f /tmp/qcradio_black_on ]; do',
+    '  last=$(cat /tmp/qcradio_black_on 2>/dev/null || echo 0)',
+    '  now=$(date +%s)',
+    '  if [ $((now - last)) -gt 60 ]; then',
+    '    v=$(cat /tmp/qcradio_bl.txt 2>/dev/null); [ -z "$v" ] && v=$(cat /media/developer/qcradio_bl.txt 2>/dev/null)',
+    '    if [ -n "$v" ]; then',
+    "      luna-send -n 1 'luna://com.webos.service.tvpower/power/turnOnScreen' '{}'",
+    '      luna-send -n 1 \'luna://com.webos.settingsservice/setSystemSettings\' \'{"category":"picture","settings":{"backlight":\'"$v"\'"}}\'',
+    '    fi',
+    '    rm -f /tmp/qcradio_black_on /tmp/qcradio_bl.txt /media/developer/qcradio_bl.txt',
+    '    break',
+    '  fi',
+    '  sleep 10',
+    'done',
+    'EOF',
+    'chmod +x /tmp/qcradio-blwatch.sh',
+    'pgrep -f qcradio-blwatch >/dev/null 2>&1 || nohup /tmp/qcradio-blwatch.sh >/dev/null 2>&1 &'
+  ];
+  execRaw(lines.join('\n'), function () {});
+}
 function restoreBacklight() {
+  if (blTouchTimer) { clearInterval(blTouchTimer); blTouchTimer = null; }
   var v = savedBacklight;
-  if (v < 0) { try { v = parseInt(localStorage.getItem('qcradio_bl') || '-1', 10); } catch (e) {} }
   savedBacklight = -1;
-  try { localStorage.removeItem('qcradio_bl'); } catch (e) {}
+  execRaw('rm -f /tmp/qcradio_black_on', function () {});
   execRaw("luna-send -n 1 'luna://com.webos.service.tvpower/power/turnOnScreen' '{}'", function () {});
-  if (v >= 0) execRaw("luna-send -n 1 'luna://com.webos.settingsservice/setSystemSettings' '{\"category\":\"picture\",\"settings\":{\"backlight\":" + v + "}}'", function () {});
+  if (v >= 0) {
+    execRaw(blSetCmd(v), function () {});
+    execRaw('rm -f /tmp/qcradio_bl.txt /media/developer/qcradio_bl.txt', function () {});
+  } else {
+    execRaw('cat /media/developer/qcradio_bl.txt 2>/dev/null; cat /tmp/qcradio_bl.txt 2>/dev/null', function (err, out) {
+      var m = /(\d+)/.exec(out || '');
+      if (m) execRaw(blSetCmd(parseInt(m[1], 10)), function () {});
+      execRaw('rm -f /tmp/qcradio_bl.txt /media/developer/qcradio_bl.txt', function () {});
+    });
+  }
 }
 window.addEventListener('beforeunload', function () { if (blackEl.style.display === 'block') restoreBacklight(); });
 
@@ -458,7 +496,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.6';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.7';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
@@ -594,7 +632,7 @@ updNoEl.addEventListener('click', function () { if (updOpen && !updBusy && !updD
 buildGrid();
 paintGrid();
 /* If the app died while Écran noir had the backlight at 0, put it back. */
-try { if (localStorage.getItem('qcradio_bl') !== null) restoreBacklight(); } catch (e) {}
+restoreBacklight();
 checkUpdate();
 </script>
 </body>
