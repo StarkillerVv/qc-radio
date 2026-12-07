@@ -8,15 +8,16 @@
   body { background: radial-gradient(1250px 520px at 50% -90px, #1e3d63 0%, rgba(30,61,99,0) 62%), linear-gradient(180deg, #101a28 0%, #0a0f16 55%); min-height: 100%; overflow: hidden; }
 
   /* ---------- station grid ---------- */
-  #gridScreen { width: 1760px; margin: 0 auto; padding: 36px 0 0 0; }
+  #gridScreen { width: 1760px; margin: 0 auto; padding: 54px 0 0 0; }
   #ghead { display: flex; align-items: center; position: relative; }
-  #selbox { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; }
-  #selname { font-size: 42px; font-weight: 700; color: #ffffff; letter-spacing: .3px; white-space: nowrap; }
-  #selsub { font-size: 21px; color: #8db9ff; margin-top: 3px; white-space: nowrap; }
+  #selband { text-align: center; margin-top: 30px; }
+  #selname { font-size: 56px; font-weight: 700; color: #ffffff; letter-spacing: .3px; white-space: nowrap; }
+  #selsub { font-size: 24px; color: #8db9ff; margin-top: 4px; white-space: nowrap; }
+  #selacc { width: 130px; height: 6px; border-radius: 3px; background: #2e7fe6; margin: 14px auto 0 auto; }
   #ghead img { width: 84px; height: 84px; border-radius: 18px; margin-right: 22px; }
   #ghead h1 { font-size: 46px; font-weight: 700; margin: 0; letter-spacing: .5px; }
   #ghead .sub { font-size: 21px; color: #8fa6bb; margin: 4px 0 0 0; }
-  #grid { margin-top: 30px; height: 848px; overflow-y: auto; position: relative; scrollbar-width: none; }
+  #grid { margin-top: 28px; height: 614px; overflow-y: auto; position: relative; scrollbar-width: none; }
   #grid::-webkit-scrollbar { display: none; }
   .tile {
     float: left; width: 262px; height: 190px; margin: 0 24px 22px 0;
@@ -24,7 +25,7 @@
     box-sizing: border-box; cursor: pointer; position: relative;
     box-shadow: 0 8px 22px rgba(0,0,0,.35); overflow: hidden;
   }
-  .tile .acc { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; }
+  .tile .acc { position: absolute; left: 50%; margin-left: -22px; bottom: 11px; width: 44px; height: 5px; border-radius: 3px; }
   .tile:nth-child(6n) { margin-right: 0; }
   .tile.dark { background: #0d1b2e; }
   .tile.focused { box-shadow: inset 0 0 0 7px #2e7fe6, inset 0 0 30px rgba(46,127,230,.40), 0 10px 26px rgba(0,0,0,.5); z-index: 2; }
@@ -113,8 +114,8 @@
       <h1>QC Radio</h1>
       <p class="sub">Les radios du Québec, en direct</p>
     </div>
-    <div id="selbox"><div id="selname"></div><div id="selsub"></div></div>
   </div>
+  <div id="selband"><div id="selname"></div><div id="selsub"></div><div id="selacc"></div></div>
   <div id="grid"></div>
   <div id="upd"><div id="updcard">
     <p id="updtitle">Mise à jour disponible</p>
@@ -234,6 +235,7 @@ var selNameEl = document.getElementById('selname');
 var selSubEl = document.getElementById('selsub');
 function paintGrid() {
   selNameEl.textContent = STATIONS[focusIdx].name;
+  document.getElementById('selacc').style.background = STATIONS[focusIdx].acc || '#2e7fe6';
   selSubEl.textContent = STATIONS[focusIdx].sub;
   for (var i = 0; i < tiles.length; i++) {
     tiles[i].className = 'tile' + (STATIONS[i].dark ? ' dark' : '') + (i === focusIdx ? ' focused' : '');
@@ -506,7 +508,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.9';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.10';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
