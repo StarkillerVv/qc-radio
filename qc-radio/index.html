@@ -25,7 +25,6 @@
     box-sizing: border-box; cursor: pointer; position: relative;
     box-shadow: 0 8px 22px rgba(0,0,0,.35); overflow: hidden;
   }
-  .tile .acc { position: absolute; left: 50%; margin-left: -22px; bottom: 11px; width: 44px; height: 5px; border-radius: 3px; }
   .tile:nth-child(6n) { margin-right: 0; }
   .tile.dark { background: #0d1b2e; }
   .tile.focused { box-shadow: inset 0 0 0 7px #2e7fe6, inset 0 0 30px rgba(46,127,230,.40), 0 10px 26px rgba(0,0,0,.5); z-index: 2; }
@@ -223,8 +222,7 @@ function buildGrid() {
       var t = document.createElement('div');
       t.className = 'tile' + (s.dark ? ' dark' : '');
       t.innerHTML = '<div class="onair"></div><div class="logo"><img src="logos/' + s.id + '.png"></div>' +
-        '<div class="tname">' + s.name + '</div><div class="tsub">' + s.sub + '</div>' +
-        '<div class="acc" style="background:' + (s.acc || '#2e7fe6') + '"></div>';
+        '<div class="tname">' + s.name + '</div><div class="tsub">' + s.sub + '</div>';
       t.addEventListener('click', function () { focusIdx = idx; paintGrid(); openPlayer(idx); });
       gridEl.appendChild(t);
       tiles.push(t);
@@ -508,7 +506,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.10';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.11';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
