@@ -5,11 +5,14 @@
 <title>QC Radio</title>
 <style>
   html, body { margin:0; padding:0; color:#e8eef2; font-family: sans-serif; background:#0a0f16; }
-  body { background: linear-gradient(180deg, #101a28 0%, #0a0f16 55%); min-height: 100%; overflow: hidden; }
+  body { background: radial-gradient(1250px 520px at 50% -90px, #1e3d63 0%, rgba(30,61,99,0) 62%), linear-gradient(180deg, #101a28 0%, #0a0f16 55%); min-height: 100%; overflow: hidden; }
 
   /* ---------- station grid ---------- */
   #gridScreen { width: 1760px; margin: 0 auto; padding: 36px 0 0 0; }
-  #ghead { display: flex; align-items: center; }
+  #ghead { display: flex; align-items: center; position: relative; }
+  #selbox { position: absolute; left: 50%; transform: translateX(-50%); text-align: center; }
+  #selname { font-size: 42px; font-weight: 700; color: #ffffff; letter-spacing: .3px; white-space: nowrap; }
+  #selsub { font-size: 21px; color: #8db9ff; margin-top: 3px; white-space: nowrap; }
   #ghead img { width: 84px; height: 84px; border-radius: 18px; margin-right: 22px; }
   #ghead h1 { font-size: 46px; font-weight: 700; margin: 0; letter-spacing: .5px; }
   #ghead .sub { font-size: 21px; color: #8fa6bb; margin: 4px 0 0 0; }
@@ -19,11 +22,12 @@
     float: left; width: 262px; height: 190px; margin: 0 24px 22px 0;
     background: #f4f6f8; border: 4px solid transparent; border-radius: 16px;
     box-sizing: border-box; cursor: pointer; position: relative;
-    box-shadow: 0 8px 22px rgba(0,0,0,.35);
+    box-shadow: 0 8px 22px rgba(0,0,0,.35); overflow: hidden;
   }
+  .tile .acc { position: absolute; left: 0; right: 0; bottom: 0; height: 7px; }
   .tile:nth-child(6n) { margin-right: 0; }
   .tile.dark { background: #0d1b2e; }
-  .tile.focused { border: 7px solid #2e7fe6; box-shadow: 0 0 0 3px #2e7fe6, 0 0 30px rgba(46,127,230,.65), 0 10px 26px rgba(0,0,0,.5); transform: scale(1.045); z-index: 2; }
+  .tile.focused { box-shadow: inset 0 0 0 7px #2e7fe6, inset 0 0 30px rgba(46,127,230,.40), 0 10px 26px rgba(0,0,0,.5); z-index: 2; }
   .tile .logo {
     height: 114px; display: flex; align-items: center; justify-content: center; padding: 10px 14px 0 14px;
   }
@@ -109,6 +113,7 @@
       <h1>QC Radio</h1>
       <p class="sub">Les radios du Québec, en direct</p>
     </div>
+    <div id="selbox"><div id="selname"></div><div id="selsub"></div></div>
   </div>
   <div id="grid"></div>
   <div id="upd"><div id="updcard">
@@ -153,32 +158,32 @@ var QUB_STREAMS = [
 ];
 
 var STATIONS = [
-  { id: 'beat',     name: 'The Beat 92.5',  sub: 'Montréal • Hits',          streams: [STW + 'CKBEFMAAC_SC'] },
-  { id: 'fm93',     name: 'FM93 93.3',      sub: 'Québec • Parole',          streams: [STW + 'CJMFFMAAC_SC'] },
-  { id: 'energie',  name: 'Énergie 94.3',   sub: 'Montréal • Musique',       streams: [STW + 'CKMFFMAAC_SC'] },
-  { id: 'premiere', name: 'ICI Première',   sub: '95.1 Montréal • Radio-Canada', streams: ['http://playerservices.streamtheworld.com/api/livestream-redirect/CBFFM_SRC.mp3', STW + 'CBFFM_SRC.mp3'] },
-  { id: 'ckoi',     name: 'CKOI 96.9',      sub: 'Montréal • Musique',       streams: [STW + 'CKOIFMAAC_SC'] },
-  { id: 'chom',     name: 'CHOM 97.7',      sub: 'Montréal • Rock',          streams: [STW + 'CHOMFMAAC_SC'] },
-  { id: 'radiox',   name: 'Radio X 98.1',   sub: 'Québec • CHOI',            streams: ['http://icecast-choi.rncm.ca/choi.mp3'] },
-  { id: 'n985',     name: '98.5 FM',        sub: 'Montréal • Parole',        streams: [STW + 'CHMPFMAAC_SC'] },
-  { id: 'wknd',     name: 'WKND 99.5',      sub: 'Montréal • Musique',       streams: ['https://stream-cjpx-rr01.leclerccom.com/cjpx.aac'], dark: true },
-  { id: 'musique',  name: 'ICI Musique',    sub: '100.7 Montréal • Radio-Canada', streams: [STW + 'CBFXFM_SRC.mp3'] },
-  { id: 'blvd',     name: 'BLVD 102.1',     sub: 'Québec • Musique',         streams: ['https://stream-cfel-rr01.leclerccom.com/cfel.mp3'] },
-  { id: 'outaouais',name: '104.7 Outaouais',sub: 'Gatineau • Parole',        streams: ['https://29318.live.streamtheworld.com/CKOFFMAAC_SC', STW + 'CKOFFMAAC_SC'] },
-  { id: 'rythme',   name: 'Rythme 105.7',   sub: 'Montréal • Musique',       streams: [STW + 'CFGLFMAAC_SC'] },
-  { id: 'mauricie', name: '106.9 Mauricie', sub: 'Trois-Rivières • Parole',  streams: [STW + 'CKOBFMAAC_SC'] },
-  { id: 'rouge',    name: 'Rouge 107.3',    sub: 'Montréal • Musique',       streams: [STW + 'CITEFMAAC_SC'] },
-  { id: 'qub',      name: 'QUB radio',      sub: 'Numérique • Parole',       streams: QUB_STREAMS },
-  { id: 'tsn',      name: 'TSN 690',        sub: 'Montréal • Sports',        streams: [STW + 'CKGMAMAAC_SC'] },
-  { id: 'cjad',     name: 'CJAD 800',       sub: 'Montréal • News Talk',     streams: ['https://26733.live.streamtheworld.com/CJADAM_SC'] },
-  { id: 'noel',     name: 'La radio de Noël', sub: 'Musique de Noël • Webradio', streams: ['https://stream2.jupinfo.fr:8443/radiodenoel', 'http://live1.jupinfo.fr:8000/radiodenoel', 'https://listen.radioking.com/radio/105919/stream/144850'] },
-  { id: 'xmas',     name: 'Christmas Lounge', sub: 'Noël • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3', 'https://ice3.somafm.com/christmas-128-mp3'] },
-  { id: 'boot',     name: 'Boot Liquor',    sub: 'Country • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/bootliquor-128-mp3', 'https://ice2.somafm.com/bootliquor-128-mp3', 'https://ice3.somafm.com/bootliquor-128-mp3'] },
-  { id: 'paradise', name: 'Radio Paradise', sub: 'Rock • É.-U.',           streams: ['https://stream.radioparadise.com/mp3-192', 'https://stream.radioparadise.com/aac-320'] },
-  { id: 'coast70',  name: 'Left Coast 70s', sub: 'Années 70 • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/seventies-128-mp3', 'https://ice2.somafm.com/seventies-128-mp3', 'https://ice3.somafm.com/seventies-128-mp3'] },
-  { id: 'groove',   name: 'Groove Salad',   sub: 'Électro chill • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/groovesalad-128-mp3', 'https://ice2.somafm.com/groovesalad-128-mp3', 'https://ice3.somafm.com/groovesalad-128-mp3'] },
-  { id: 'sonic',    name: 'Sonic Universe', sub: 'Jazz • SomaFM (É.-U.)',   streams: ['https://ice1.somafm.com/sonicuniverse-128-mp3', 'https://ice2.somafm.com/sonicuniverse-128-mp3', 'https://ice3.somafm.com/sonicuniverse-128-mp3'] },
-  { id: 'fluid',    name: 'Fluid',          sub: 'Hip-hop soul • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/fluid-128-mp3', 'https://ice2.somafm.com/fluid-128-mp3', 'https://ice3.somafm.com/fluid-128-mp3'] }
+  { id: 'beat', acc: '#d6336c',     name: 'The Beat 92.5',  sub: 'Montréal • Hits',          streams: [STW + 'CKBEFMAAC_SC'] },
+  { id: 'fm93', acc: '#00579f',     name: 'FM93 93.3',      sub: 'Québec • Parole',          streams: [STW + 'CJMFFMAAC_SC'] },
+  { id: 'energie', acc: '#1c69d4',  name: 'Énergie 94.3',   sub: 'Montréal • Musique',       streams: [STW + 'CKMFFMAAC_SC'] },
+  { id: 'premiere', acc: '#ed1c24', name: 'ICI Première',   sub: '95.1 Montréal • Radio-Canada', streams: ['http://playerservices.streamtheworld.com/api/livestream-redirect/CBFFM_SRC.mp3', STW + 'CBFFM_SRC.mp3'] },
+  { id: 'ckoi', acc: '#e63312',     name: 'CKOI 96.9',      sub: 'Montréal • Musique',       streams: [STW + 'CKOIFMAAC_SC'] },
+  { id: 'chom', acc: '#3a3a3a',     name: 'CHOM 97.7',      sub: 'Montréal • Rock',          streams: [STW + 'CHOMFMAAC_SC'] },
+  { id: 'radiox', acc: '#f2a900',   name: 'Radio X 98.1',   sub: 'Québec • CHOI',            streams: ['http://icecast-choi.rncm.ca/choi.mp3'] },
+  { id: 'n985', acc: '#1b4f9c',     name: '98.5 FM',        sub: 'Montréal • Parole',        streams: [STW + 'CHMPFMAAC_SC'] },
+  { id: 'wknd', acc: '#3f6fb5',     name: 'WKND 99.5',      sub: 'Montréal • Musique',       streams: ['https://stream-cjpx-rr01.leclerccom.com/cjpx.aac'], dark: true },
+  { id: 'musique', acc: '#00a651',  name: 'ICI Musique',    sub: '100.7 Montréal • Radio-Canada', streams: [STW + 'CBFXFM_SRC.mp3'] },
+  { id: 'blvd', acc: '#00b2d6',     name: 'BLVD 102.1',     sub: 'Québec • Musique',         streams: ['https://stream-cfel-rr01.leclerccom.com/cfel.mp3'] },
+  { id: 'outaouais', acc: '#2a6db0',name: '104.7 Outaouais',sub: 'Gatineau • Parole',        streams: ['https://29318.live.streamtheworld.com/CKOFFMAAC_SC', STW + 'CKOFFMAAC_SC'] },
+  { id: 'rythme', acc: '#e6007e',   name: 'Rythme 105.7',   sub: 'Montréal • Musique',       streams: [STW + 'CFGLFMAAC_SC'] },
+  { id: 'mauricie', acc: '#274690', name: '106.9 Mauricie', sub: 'Trois-Rivières • Parole',  streams: [STW + 'CKOBFMAAC_SC'] },
+  { id: 'rouge', acc: '#e2001a',    name: 'Rouge 107.3',    sub: 'Montréal • Musique',       streams: [STW + 'CITEFMAAC_SC'] },
+  { id: 'qub', acc: '#0047bb',      name: 'QUB radio',      sub: 'Numérique • Parole',       streams: QUB_STREAMS },
+  { id: 'tsn', acc: '#e31837',      name: 'TSN 690',        sub: 'Montréal • Sports',        streams: [STW + 'CKGMAMAAC_SC'] },
+  { id: 'cjad', acc: '#b5121b',     name: 'CJAD 800',       sub: 'Montréal • News Talk',     streams: ['https://26733.live.streamtheworld.com/CJADAM_SC'] },
+  { id: 'noel', acc: '#c0392b',     name: 'La radio de Noël', sub: 'Musique de Noël • Webradio', streams: ['https://stream2.jupinfo.fr:8443/radiodenoel', 'http://live1.jupinfo.fr:8000/radiodenoel', 'https://listen.radioking.com/radio/105919/stream/144850'] },
+  { id: 'xmas', acc: '#1e8e4f',     name: 'Christmas Lounge', sub: 'Noël • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3', 'https://ice3.somafm.com/christmas-128-mp3'] },
+  { id: 'boot', acc: '#8a5a2b',     name: 'Boot Liquor',    sub: 'Country • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/bootliquor-128-mp3', 'https://ice2.somafm.com/bootliquor-128-mp3', 'https://ice3.somafm.com/bootliquor-128-mp3'] },
+  { id: 'paradise', acc: '#a05c2c', name: 'Radio Paradise', sub: 'Rock • É.-U.',           streams: ['https://stream.radioparadise.com/mp3-192', 'https://stream.radioparadise.com/aac-320'] },
+  { id: 'coast70', acc: '#e07b39',  name: 'Left Coast 70s', sub: 'Années 70 • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/seventies-128-mp3', 'https://ice2.somafm.com/seventies-128-mp3', 'https://ice3.somafm.com/seventies-128-mp3'] },
+  { id: 'groove', acc: '#3f9e4d',   name: 'Groove Salad',   sub: 'Électro chill • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/groovesalad-128-mp3', 'https://ice2.somafm.com/groovesalad-128-mp3', 'https://ice3.somafm.com/groovesalad-128-mp3'] },
+  { id: 'sonic', acc: '#5b2d8e',    name: 'Sonic Universe', sub: 'Jazz • SomaFM (É.-U.)',   streams: ['https://ice1.somafm.com/sonicuniverse-128-mp3', 'https://ice2.somafm.com/sonicuniverse-128-mp3', 'https://ice3.somafm.com/sonicuniverse-128-mp3'] },
+  { id: 'fluid', acc: '#555f6e',    name: 'Fluid',          sub: 'Hip-hop soul • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/fluid-128-mp3', 'https://ice2.somafm.com/fluid-128-mp3', 'https://ice3.somafm.com/fluid-128-mp3'] }
 ];
 var COLS = 6;
 /* The RCA remote's Back can arrive as several codes; the TV may also take
@@ -217,14 +222,19 @@ function buildGrid() {
       var t = document.createElement('div');
       t.className = 'tile' + (s.dark ? ' dark' : '');
       t.innerHTML = '<div class="onair"></div><div class="logo"><img src="logos/' + s.id + '.png"></div>' +
-        '<div class="tname">' + s.name + '</div><div class="tsub">' + s.sub + '</div>';
+        '<div class="tname">' + s.name + '</div><div class="tsub">' + s.sub + '</div>' +
+        '<div class="acc" style="background:' + (s.acc || '#2e7fe6') + '"></div>';
       t.addEventListener('click', function () { focusIdx = idx; paintGrid(); openPlayer(idx); });
       gridEl.appendChild(t);
       tiles.push(t);
     })(i);
   }
 }
+var selNameEl = document.getElementById('selname');
+var selSubEl = document.getElementById('selsub');
 function paintGrid() {
+  selNameEl.textContent = STATIONS[focusIdx].name;
+  selSubEl.textContent = STATIONS[focusIdx].sub;
   for (var i = 0; i < tiles.length; i++) {
     tiles[i].className = 'tile' + (STATIONS[i].dark ? ' dark' : '') + (i === focusIdx ? ' focused' : '');
     tiles[i].querySelector('.onair').style.display = (i === cur && wantPlay) ? 'block' : 'none';
@@ -496,7 +506,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.8';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.2.9';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
