@@ -74,7 +74,7 @@
     display: flex; align-items: center; justify-content: center;
     box-shadow: 0 14px 40px rgba(0,0,0,.45);
   }
-  #playbtn.focused, #blackbtn.focused { border-color: #2e7fe6; box-shadow: 0 0 0 2px #2e7fe6, 0 14px 40px rgba(0,0,0,.45); }
+  #playbtn.focused, #blackbtn.focused, #firebtn.focused { border-color: #2e7fe6; box-shadow: 0 0 0 2px #2e7fe6, 0 14px 40px rgba(0,0,0,.45); }
   #tri {
     width: 0; height: 0; margin-left: 18px;
     border-top: 38px solid transparent; border-bottom: 38px solid transparent;
@@ -84,12 +84,14 @@
   #bars span { display: inline-block; width: 22px; height: 76px; background: #e8eef2; border-radius: 5px; }
   #bars span + span { margin-left: 20px; }
   #pstatus { margin-top: 26px; font-size: 28px; min-height: 36px; }
-  #blackbtn {
-    margin: 34px auto 0 auto; width: 520px; padding: 17px 0;
+  #btnrow { display: flex; justify-content: space-between; width: 520px; margin: 34px auto 0 auto; }
+  #blackbtn, #firebtn {
+    width: 254px; padding: 17px 0;
     background: #16202c; border: 4px solid #26374a; border-radius: 14px; cursor: pointer;
     font-size: 26px; color: #e8eef2;
   }
   #blackbtn .moon { color: #8fa6bb; margin-right: 12px; }
+  #firebtn .flame { color: #ff8c3a; margin-right: 12px; }
   #phint { margin-top: 20px; font-size: 20px; color: #6d8299; }
 
   /* ---------- black screen ---------- */
@@ -102,6 +104,15 @@
     font-size: 23px; color: #2c2c2c; opacity: 1; transition: opacity 1.2s;
   }
   #blackhint.fade { opacity: 0; }
+
+  /* ---------- fire screen ---------- */
+  #fire { display: none; position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: #000; z-index: 90; }
+  #firevid { width: 100%; height: 100%; object-fit: cover; }
+  #firehint {
+    position: absolute; left: 0; right: 0; bottom: 70px; text-align: center;
+    font-size: 23px; color: #f4f6f8; text-shadow: 0 2px 8px rgba(0,0,0,.85); opacity: 1; transition: opacity 1.2s;
+  }
+  #firehint.fade { opacity: 0; }
 </style>
 </head>
 <body>
@@ -136,11 +147,12 @@
     </div>
   </div>
   <div id="pstatus">Connexion…</div>
-  <div id="blackbtn"><span class="moon">●</span>Écran noir</div>
+  <div id="btnrow"><div id="blackbtn"><span class="moon">●</span>Écran noir</div><div id="firebtn"><span class="flame">●</span>Foyer</div></div>
   <div id="phint">OK : lecture / pause &nbsp;•&nbsp; ◀ ▶ : station voisine &nbsp;•&nbsp; Retour : liste des stations</div>
 </div>
 
 <div id="black"><div id="blackhint">Une touche pour réveiller l'écran — la radio continue</div></div>
+<div id="fire"><video id="firevid" playsinline></video><div id="firehint">Retour : revenir à la radio</div></div>
 
 <audio id="player" preload="none"></audio>
 
@@ -156,25 +168,57 @@ var QUB_STREAMS = [
   'https://14223.live.streamtheworld.com:443/QUB_RADIOAAC_SC',
   'https://26293.live.streamtheworld.com:443/QUB_RADIOAAC_SC'
 ];
+var FIRE_URL = 'https://d21izs34d0y5tl.cloudfront.net/Fireplace_4K_SONO20.m3u8';
+/* The Foyer mix: webOS plays only one media element at a time, so the
+   fire and the radio can never sound together inside the TV. The VPS
+   welds them into ONE stream instead (fire video + its crackle low +
+   the station at full volume, mixed live by ffmpeg). Only the
+   stations the VPS can actually fetch are mixable: Cogeco's streams
+   arrive silent from the VPS's US address and Bell's big three refuse
+   it outright; those stations fall back to the plain fire. */
+var FIRE_MIX_BASE = 'http://107.172.80.40:8909/f-9039b50571df3740/';
+var MIXABLE = { premiere: 1, musique: 1, radiox: 1, wknd: 1, blvd: 1,
+  qub: 1, tsn: 1, cjad: 1, noel: 1, xmas: 1, boot: 1, paradise: 1,
+  coast70: 1, groove: 1, sonic: 1, fluid: 1,
+  wknd919: 1, energie921: 1, energie945: 1, rouge1053: 1,
+  boom1041: 1, boom1065: 1, m105: 1 };
+var fireMix = false;
 
 var STATIONS = [
+  { id: 'wknd919', acc: '#3f6fb5', name: 'WKND 91.9', sub: 'Montréal • Musique', streams: [STW + 'CKLXFMAAC_SC'], dark: true },
+  { id: 'energie921', acc: '#1c69d4', name: 'Énergie 92.1', sub: 'Drummondville • Énergie', streams: [STW + 'CJDMFMAAC_SC'] },
   { id: 'beat', acc: '#d6336c',     name: 'The Beat 92.5',  sub: 'Montréal • Hits',          streams: [STW + 'CKBEFMAAC_SC'] },
   { id: 'fm93', acc: '#00579f',     name: 'FM93 93.3',      sub: 'Québec • Parole',          streams: [STW + 'CJMFFMAAC_SC'] },
+  { id: 'rythme937', acc: '#e6007e', name: 'Rythme 93.7', sub: 'Sherbrooke • Rythme', streams: [STW + 'CFGEFMAAC_SC'] },
   { id: 'energie', acc: '#1c69d4',  name: 'Énergie 94.3',   sub: 'Montréal • Musique',       streams: [STW + 'CKMFFMAAC_SC'] },
+  { id: 'energie945', acc: '#1c69d4', name: 'Énergie 94.5', sub: 'Saguenay • Énergie', streams: [STW + 'CJABFMAAC_SC'] },
+  { id: 'rouge947', acc: '#e2001a', name: 'Rouge 94.7', sub: 'Trois-Rivières • Rouge', streams: [STW + 'CHEYFMAAC_SC'] },
+  { id: 'rouge949', acc: '#e2001a', name: 'Rouge 94.9', sub: 'Gatineau • Rouge', streams: [STW + 'CIMFFMAAC_SC'] },
   { id: 'premiere', acc: '#ed1c24', name: 'ICI Première',   sub: '95.1 Montréal • Radio-Canada', streams: ['http://playerservices.streamtheworld.com/api/livestream-redirect/CBFFM_SRC.mp3', STW + 'CBFFM_SRC.mp3'] },
+  { id: 'virgin', acc: '#f01010', name: 'Virgin 95.9', sub: 'Montréal • Hits', streams: [STW + 'CJFMFMAAC_SC'] },
   { id: 'ckoi', acc: '#e63312',     name: 'CKOI 96.9',      sub: 'Montréal • Musique',       streams: [STW + 'CKOIFMAAC_SC'] },
   { id: 'chom', acc: '#3a3a3a',     name: 'CHOM 97.7',      sub: 'Montréal • Rock',          streams: [STW + 'CHOMFMAAC_SC'] },
   { id: 'radiox', acc: '#f2a900',   name: 'Radio X 98.1',   sub: 'Québec • CHOI',            streams: ['http://icecast-choi.rncm.ca/choi.mp3'] },
   { id: 'n985', acc: '#1b4f9c',     name: '98.5 FM',        sub: 'Montréal • Parole',        streams: [STW + 'CHMPFMAAC_SC'] },
   { id: 'wknd', acc: '#3f6fb5',     name: 'WKND 99.5',      sub: 'Montréal • Musique',       streams: ['https://stream-cjpx-rr01.leclerccom.com/cjpx.aac'], dark: true },
+  { id: 'rythme1001', acc: '#e6007e', name: 'Rythme 100.1', sub: 'Trois-Rivières • Rythme', streams: [STW + 'CJEBFMAAC_SC'] },
   { id: 'musique', acc: '#00a651',  name: 'ICI Musique',    sub: '100.7 Montréal • Radio-Canada', streams: [STW + 'CBFXFM_SRC.mp3'] },
   { id: 'blvd', acc: '#00b2d6',     name: 'BLVD 102.1',     sub: 'Québec • Musique',         streams: ['https://stream-cfel-rr01.leclerccom.com/cfel.mp3'] },
+  { id: 'cime', acc: '#1070b0', name: 'CIME 103.9', sub: 'Saint-Jérôme • Musique', streams: [STW + 'CIMEFMAAC_SC'] },
+  { id: 'rythme1041', acc: '#e6007e', name: 'Rythme 104.1', sub: 'Gatineau • Rythme', streams: [STW + 'CKTFFMAAC_SC'] },
+  { id: 'boom1041', acc: '#7ebe32', name: 'Boom 104.1', sub: 'Saint-Jean-sur-Richelieu • Boom', streams: [STW + 'CFZZFMAAC_SC'] },
   { id: 'outaouais', acc: '#2a6db0',name: '104.7 Outaouais',sub: 'Gatineau • Parole',        streams: ['https://29318.live.streamtheworld.com/CKOFFMAAC_SC', STW + 'CKOFFMAAC_SC'] },
+  { id: 'm105', acc: '#f03030', name: 'M105 104.9', sub: 'Granby • Musique', streams: [STW + 'CFXMFMAAC_SC'] },
+  { id: 'rouge1053', acc: '#e2001a', name: 'Rouge 105.3', sub: 'Drummondville • Rouge', streams: [STW + 'CHRDFMAAC_SC'] },
   { id: 'rythme', acc: '#e6007e',   name: 'Rythme 105.7',   sub: 'Montréal • Musique',       streams: [STW + 'CFGLFMAAC_SC'] },
+  { id: 'energie1061', acc: '#1c69d4', name: 'Énergie 106.1', sub: 'Sherbrooke • Énergie', streams: [STW + 'CIMOFMAAC_SC'] },
+  { id: 'boom1065', acc: '#7ebe32', name: 'Boom 106.5', sub: 'Saint-Hyacinthe • Boom', streams: [STW + 'CFEIFMAAC_SC'] },
   { id: 'mauricie', acc: '#274690', name: '106.9 Mauricie', sub: 'Trois-Rivières • Parole',  streams: [STW + 'CKOBFMAAC_SC'] },
   { id: 'rouge', acc: '#e2001a',    name: 'Rouge 107.3',    sub: 'Montréal • Musique',       streams: [STW + 'CITEFMAAC_SC'] },
+  { id: 'ckoy', acc: '#305090', name: 'CKOY 107.7', sub: 'Sherbrooke • Parole', streams: [STW + 'CKOYFMAAC_SC'] },
   { id: 'qub', acc: '#0047bb',      name: 'QUB radio',      sub: 'Numérique • Parole',       streams: QUB_STREAMS },
   { id: 'tsn', acc: '#e31837',      name: 'TSN 690',        sub: 'Montréal • Sports',        streams: [STW + 'CKGMAMAAC_SC'] },
+  { id: 'ckac', acc: '#f68b1f', name: 'CKAC 730', sub: 'Montréal • Circulation', streams: [STW + 'CKACAMAAC_SC'] },
   { id: 'cjad', acc: '#b5121b',     name: 'CJAD 800',       sub: 'Montréal • News Talk',     streams: ['https://26733.live.streamtheworld.com/CJADAM_SC'] },
   { id: 'noel', acc: '#c0392b',     name: 'La radio de Noël', sub: 'Musique de Noël • Webradio', streams: ['https://stream2.jupinfo.fr:8443/radiodenoel', 'http://live1.jupinfo.fr:8000/radiodenoel', 'https://listen.radioking.com/radio/105919/stream/144850'] },
   { id: 'xmas', acc: '#1e8e4f',     name: 'Christmas Lounge', sub: 'Noël • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/christmas-128-mp3', 'https://ice2.somafm.com/christmas-128-mp3', 'https://ice3.somafm.com/christmas-128-mp3'] },
@@ -196,23 +240,28 @@ var gridScreen = document.getElementById('gridScreen');
 var playerScreen = document.getElementById('playerScreen');
 var blackEl = document.getElementById('black');
 var blackHint = document.getElementById('blackhint');
+var fireEl = document.getElementById('fire');
+var fireVid = document.getElementById('firevid');
+var fireHint = document.getElementById('firehint');
 var statusEl = document.getElementById('pstatus');
 var liveEl = document.getElementById('plive');
 var triEl = document.getElementById('tri');
 var barsEl = document.getElementById('bars');
 var playBtn = document.getElementById('playbtn');
 var blackBtn = document.getElementById('blackbtn');
+var fireBtn = document.getElementById('firebtn');
 
 var tiles = [];
 var focusIdx = 0;
 var screen = 'grid';        // 'grid' | 'player'
 var cur = -1;               // station index in the player, -1 = none
-var pfocus = 0;             // player focus: 0 = play button, 1 = black button
+var pfocus = 0;             // player focus: 0 = play button, 1 = black button, 2 = fire button
 var wantPlay = false;
 var streamIdx = 0;
 var retryTimer = null;
 var stallTimer = null;
 var blackHintTimer = null;
+var fireHintTimer = null;
 
 /* ---------- grid ---------- */
 function buildGrid() {
@@ -258,8 +307,20 @@ function paintPlayer() {
   triEl.style.display = playing ? 'none' : 'block';
   barsEl.style.display = playing ? 'block' : 'none';
   liveEl.className = playing ? 'on' : '';
+  var fa = fireAvail();
+  if (!fa && pfocus === 2) pfocus = 1;
+  fireBtn.style.display = fa ? '' : 'none';
+  blackBtn.style.width = fa ? '' : '520px';
   playBtn.className = pfocus === 0 ? 'focused' : '';
   blackBtn.className = pfocus === 1 ? 'focused' : '';
+  fireBtn.className = pfocus === 2 ? 'focused' : '';
+}
+function fireAvail() {
+  /* The Foyer is only offered when the mix can actually play: a
+     station the VPS can fetch, playing now. For the stations fenced
+     off from the VPS's US address (Cogeco silent, Bell refusing) the
+     button is not shown at all. */
+  return wantPlay && cur >= 0 && !!MIXABLE[STATIONS[cur].id];
 }
 function clearTimers() {
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
@@ -364,6 +425,48 @@ function hideBlack() {
   if (blackHintTimer) { clearTimeout(blackHintTimer); blackHintTimer = null; }
   restoreBacklight();
 }
+function showFire() {
+  fireEl.style.display = 'block';
+  fireHint.className = '';
+  if (fireHintTimer) clearTimeout(fireHintTimer);
+  fireVid.muted = false;
+  if (wantPlay && cur >= 0 && MIXABLE[STATIONS[cur].id]) {
+    /* The mix path: pause the radio element and play the single
+       welded stream from the VPS. It takes a few seconds to start. */
+    fireMix = true;
+    audio.pause();
+    fireHint.textContent = 'Le foyer se prépare…';
+    fireHintTimer = setTimeout(function () { fireHint.className = 'fade'; }, 6000);
+    fireVid.src = FIRE_MIX_BASE + STATIONS[cur].id + '/live.m3u8';
+  } else {
+    /* Plain fire with its crackle: no station playing, or one the VPS
+       cannot fetch. The radio waits and resumes on exit. */
+    fireMix = false;
+    fireHint.textContent = 'Retour : revenir à la radio';
+    fireHintTimer = setTimeout(function () { fireHint.className = 'fade'; }, 3500);
+    fireVid.src = FIRE_URL;
+  }
+  fireVid.load();
+  var p = fireVid.play();
+  if (p && p.catch) p.catch(function () {});
+}
+function hideFire() {
+  if (fireHintTimer) { clearTimeout(fireHintTimer); fireHintTimer = null; }
+  fireVid.pause();
+  fireVid.removeAttribute('src');
+  fireVid.load();
+  fireEl.style.display = 'none';
+  if (fireMix) {
+    fireMix = false;
+    try { var x = new XMLHttpRequest(); x.open('GET', FIRE_MIX_BASE + 'stop', true); x.timeout = 4000; x.send(); } catch (e) {}
+    /* Restart the radio fresh on its first stream. */
+    if (wantPlay) { streamIdx = 0; connect(); paintPlayer(); paintGrid(); }
+  } else if (wantPlay && audio.paused) {
+    /* The plain fire took the sound while it was open; take it back. */
+    var rp = audio.play();
+    if (rp && rp.catch) rp.catch(function () {});
+  }
+}
 /* Écran noir also drops the TV backlight to 0 (an LCD showing black pixels
    still glows) and asks the system for a full screen-off. The previous level
    is persisted to files a dead app can't lose, and a detached watchdog
@@ -429,7 +532,7 @@ function restoreBacklight() {
     });
   }
 }
-window.addEventListener('beforeunload', function () { if (blackEl.style.display === 'block') restoreBacklight(); });
+window.addEventListener('beforeunload', function () { if (blackEl.style.display === 'block') restoreBacklight(); if (fireEl.style.display === 'block') hideFire(); });
 
 audio.addEventListener('playing', function () {
   if (stallTimer) { clearTimeout(stallTimer); stallTimer = null; }
@@ -444,6 +547,27 @@ audio.addEventListener('pause', paintPlayer);
 
 playBtn.addEventListener('click', function () { pfocus = 0; togglePlay(); });
 blackBtn.addEventListener('click', function () { pfocus = 1; paintPlayer(); showBlack(); });
+fireBtn.addEventListener('click', function () { pfocus = 2; paintPlayer(); showFire(); });
+fireVid.addEventListener('playing', function () {
+  if (fireEl.style.display === 'block' && fireMix) {
+    fireHint.textContent = 'Retour : revenir à la radio';
+    fireHint.className = '';
+    if (fireHintTimer) clearTimeout(fireHintTimer);
+    fireHintTimer = setTimeout(function () { fireHint.className = 'fade'; }, 3500);
+  }
+});
+fireVid.addEventListener('error', function () {
+  /* The mix did not come up (VPS down, station refused): fall back to
+     the plain fire so the screen never stays black. */
+  if (fireEl.style.display === 'block' && fireMix) {
+    fireMix = false;
+    fireHint.textContent = 'Retour : revenir à la radio';
+    fireVid.src = FIRE_URL;
+    fireVid.load();
+    var p = fireVid.play();
+    if (p && p.catch) p.catch(function () {});
+  }
+}, true);
 
 document.addEventListener('keydown', function (e) {
   var k = e.keyCode;
@@ -469,6 +593,12 @@ document.addEventListener('keydown', function (e) {
     e.preventDefault();
     return;
   }
+  // Fire screen: Back or OK returns to the player; every other key is swallowed.
+  if (fireEl.style.display === 'block') {
+    if (isBack(k) || k === 13) hideFire();
+    e.preventDefault();
+    return;
+  }
   if (screen === 'grid') {
     var row = Math.floor(focusIdx / COLS);
     if (k === 37) { if (focusIdx % COLS > 0) focusIdx--; }              // left
@@ -483,9 +613,10 @@ document.addEventListener('keydown', function (e) {
     return;
   }
   // player screen
-  if (k === 38 || k === 40) { pfocus = pfocus === 0 ? 1 : 0; paintPlayer(); e.preventDefault(); }
+  if (k === 38 || k === 40) { pfocus = (pfocus + 1) % (fireAvail() ? 3 : 2); paintPlayer(); e.preventDefault(); }
   else if (k === 13 || k === 179) {
     if (k === 13 && pfocus === 1) showBlack();
+    else if (k === 13 && pfocus === 2) showFire();
     else togglePlay();
     e.preventDefault();
   }
@@ -501,12 +632,13 @@ document.addEventListener('keydown', function (e) {
    "back" inside the page instead: player -> grid, grid -> exit. */
 try { history.pushState({ qc: 'grid' }, ''); } catch (err) {}
 window.addEventListener('popstate', function () {
-  if (screen === 'player') closePlayer();
+  if (fireEl.style.display === 'block') { hideFire(); try { history.pushState({ qc: 'player' }, ''); } catch (err) {} }
+  else if (screen === 'player') closePlayer();
   else if (window.webOS && webOS.platformBack) webOS.platformBack();
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.2.11';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.3.0';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */

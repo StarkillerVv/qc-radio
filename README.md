@@ -1,8 +1,9 @@
 # QC Radio — Québec radio player for webOS TVs
 
-A simple radio player for rooted LG webOS TVs: **26 stations** in a
-logo grid, one click to listen, and an **Écran noir** (black screen) button
-on the player for listening in the dark while the station keeps playing.
+A simple radio player for rooted LG webOS TVs: **43 stations** in a
+logo grid, one click to listen, an **Écran noir** (black screen) button
+on the player for listening in the dark, and a **Foyer** button that
+shows a full-screen fireplace while the station keeps playing.
 
 Built and tested on an RCA RWOSU6547-B (webOS 5.6) with the
 [webosbrew](https://www.webosbrew.org/) Homebrew Channel.
@@ -13,19 +14,28 @@ In dial order, lowest number first:
 
 | | |
 |---|---|
+| WKND 91.9 (Montréal) | Énergie 92.1 (Drummondville) |
 | The Beat 92.5 (Montréal) | FM93 93.3 (Québec) |
-| Énergie 94.3 (Montréal) | ICI Première 95.1 (Montréal) |
-| CKOI 96.9 (Montréal) | CHOM 97.7 (Montréal) |
-| Radio X 98.1 (Québec) | 98.5 FM (Montréal) |
-| WKND 99.5 (Montréal) | ICI Musique 100.7 (Montréal) |
-| BLVD 102.1 (Québec) | 104.7 Outaouais (Gatineau) |
-| Rythme 105.7 (Montréal) | 106.9 Mauricie (Trois-Rivières) |
-| Rouge 107.3 (Montréal) | QUB radio (numérique) |
-| TSN 690 (Montréal) | CJAD 800 (Montréal) |
-| La radio de Noël (webradio) | Christmas Lounge — SomaFM (USA) |
-| Boot Liquor — country (SomaFM) | Radio Paradise — rock (USA) |
-| Left Coast 70s (SomaFM) | Groove Salad — electro chill (SomaFM) |
-| Sonic Universe — jazz (SomaFM) | Fluid — hip-hop soul (SomaFM) |
+| Rythme 93.7 (Sherbrooke) | Énergie 94.3 (Montréal) |
+| Énergie 94.5 (Saguenay) | Rouge 94.7 (Trois-Rivières) |
+| Rouge 94.9 (Gatineau) | ICI Première 95.1 (Montréal) |
+| Virgin 95.9 (Montréal) | CKOI 96.9 (Montréal) |
+| CHOM 97.7 (Montréal) | Radio X 98.1 (Québec) |
+| 98.5 FM (Montréal) | WKND 99.5 (Montréal) |
+| Rythme 100.1 (Trois-Rivières) | ICI Musique 100.7 (Montréal) |
+| BLVD 102.1 (Québec) | CIME 103.9 (Saint-Jérôme) |
+| Rythme 104.1 (Gatineau) | Boom 104.1 (Saint-Jean-sur-Richelieu) |
+| 104.7 Outaouais (Gatineau) | M105 104.9 (Granby) |
+| Rouge 105.3 (Drummondville) | Rythme 105.7 (Montréal) |
+| Énergie 106.1 (Sherbrooke) | Boom 106.5 (Saint-Hyacinthe) |
+| 106.9 Mauricie (Trois-Rivières) | Rouge 107.3 (Montréal) |
+| CKOY 107.7 (Sherbrooke) | QUB radio (numérique) |
+| TSN 690 (Montréal) | CKAC 730 (Montréal) |
+| CJAD 800 (Montréal) | La radio de Noël (webradio) |
+| Christmas Lounge — SomaFM (USA) | Boot Liquor — country (SomaFM) |
+| Radio Paradise — rock (USA) | Left Coast 70s (SomaFM) |
+| Groove Salad — electro chill (SomaFM) | Sonic Universe — jazz (SomaFM) |
+| Fluid — hip-hop soul (SomaFM) | |
 
 All streams are the stations' official live feeds. Station logos belong to
 their respective stations.
@@ -39,6 +49,11 @@ their respective stations.
 - **Écran noir** — full black screen, and the TV backlight drops to 0
   (full panel screen-off where the firmware supports it); audio keeps
   playing; any key wakes and restores your backlight level.
+- **Foyer** — a full-screen fireplace, its crackle low under the music.
+  webOS plays only one media stream at a time, so the fire and the
+  station are mixed into a single stream by a small companion server;
+  the button only appears for the stations that server can fetch.
+  **Back** returns to the player and the station restarts.
 - The remote's Play / Pause / Stop keys also work on the player.
 
 If a stream drops or stalls, the player rotates through the station's
@@ -91,9 +106,10 @@ the Écran noir backlight control.
 
 # QC Radio — lecteur radio du Québec pour téléviseurs webOS
 
-Un lecteur radio simple pour les téléviseurs webOS rootés : **26 stations**
-dans une grille de logos, un clic pour écouter, et un bouton **Écran noir**
-sur le lecteur pour écouter dans le noir pendant que la station continue
+Un lecteur radio simple pour les téléviseurs webOS rootés : **43 stations**
+dans une grille de logos, un clic pour écouter, un bouton **Écran noir**
+sur le lecteur pour écouter dans le noir, et un bouton **Foyer** qui
+affiche un feu de foyer plein écran pendant que la station continue
 de jouer.
 
 Conçu et testé sur un RCA RWOSU6547-B (webOS 5.6) avec le
@@ -105,19 +121,28 @@ En ordre de cadran, du plus petit numéro au plus grand :
 
 | | |
 |---|---|
+| WKND 91.9 (Montréal) | Énergie 92.1 (Drummondville) |
 | The Beat 92.5 (Montréal) | FM93 93.3 (Québec) |
-| Énergie 94.3 (Montréal) | ICI Première 95.1 (Montréal) |
-| CKOI 96.9 (Montréal) | CHOM 97.7 (Montréal) |
-| Radio X 98.1 (Québec) | 98.5 FM (Montréal) |
-| WKND 99.5 (Montréal) | ICI Musique 100.7 (Montréal) |
-| BLVD 102.1 (Québec) | 104.7 Outaouais (Gatineau) |
-| Rythme 105.7 (Montréal) | 106.9 Mauricie (Trois-Rivières) |
-| Rouge 107.3 (Montréal) | QUB radio (numérique) |
-| TSN 690 (Montréal) | CJAD 800 (Montréal) |
-| La radio de Noël (webradio) | Christmas Lounge — SomaFM (É.-U.) |
-| Boot Liquor — country (SomaFM) | Radio Paradise — rock (É.-U.) |
-| Left Coast 70s (SomaFM) | Groove Salad — électro chill (SomaFM) |
-| Sonic Universe — jazz (SomaFM) | Fluid — hip-hop soul (SomaFM) |
+| Rythme 93.7 (Sherbrooke) | Énergie 94.3 (Montréal) |
+| Énergie 94.5 (Saguenay) | Rouge 94.7 (Trois-Rivières) |
+| Rouge 94.9 (Gatineau) | ICI Première 95.1 (Montréal) |
+| Virgin 95.9 (Montréal) | CKOI 96.9 (Montréal) |
+| CHOM 97.7 (Montréal) | Radio X 98.1 (Québec) |
+| 98.5 FM (Montréal) | WKND 99.5 (Montréal) |
+| Rythme 100.1 (Trois-Rivières) | ICI Musique 100.7 (Montréal) |
+| BLVD 102.1 (Québec) | CIME 103.9 (Saint-Jérôme) |
+| Rythme 104.1 (Gatineau) | Boom 104.1 (Saint-Jean-sur-Richelieu) |
+| 104.7 Outaouais (Gatineau) | M105 104.9 (Granby) |
+| Rouge 105.3 (Drummondville) | Rythme 105.7 (Montréal) |
+| Énergie 106.1 (Sherbrooke) | Boom 106.5 (Saint-Hyacinthe) |
+| 106.9 Mauricie (Trois-Rivières) | Rouge 107.3 (Montréal) |
+| CKOY 107.7 (Sherbrooke) | QUB radio (numérique) |
+| TSN 690 (Montréal) | CKAC 730 (Montréal) |
+| CJAD 800 (Montréal) | La radio de Noël (webradio) |
+| Christmas Lounge — SomaFM (É.-U.) | Boot Liquor — country (SomaFM) |
+| Radio Paradise — rock (É.-U.) | Left Coast 70s (SomaFM) |
+| Groove Salad — électro chill (SomaFM) | Sonic Universe — jazz (SomaFM) |
+| Fluid — hip-hop soul (SomaFM) | |
 
 Tous les flux sont les flux officiels en direct des stations. Les logos
 appartiennent à leurs stations respectives.
@@ -134,6 +159,12 @@ appartiennent à leurs stations respectives.
   descend à 0 (extinction complète du panneau quand le micrologiciel le
   permet); le son continue de jouer; n'importe quelle touche réveille
   l'écran et restaure ton niveau de rétroéclairage.
+- **Foyer** — un feu de foyer plein écran, son crépitement doucement
+  sous la musique. webOS ne joue qu'un seul flux multimédia à la fois,
+  alors le feu et la station sont mélangés en un seul flux par un petit
+  serveur compagnon; le bouton n'apparaît que pour les stations que ce
+  serveur peut capter. **Retour** revient au lecteur et la station
+  repart.
 - Les touches Lecture / Pause / Stop de la télécommande fonctionnent
   aussi sur le lecteur.
 
