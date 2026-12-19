@@ -376,4 +376,6 @@ server.on('error', function (err) {
   throw err;
 });
 
-server.listen(PORT, HOST);
+server.listen(PORT, HOST, function () {
+  console.log('foyer-tv: listening on ' + HOST + ':' + PORT);
+});
