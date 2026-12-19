@@ -170,19 +170,29 @@ var QUB_STREAMS = [
 ];
 var FIRE_URL = 'https://d21izs34d0y5tl.cloudfront.net/Fireplace_4K_SONO20.m3u8';
 /* The Foyer mix: webOS plays only one media element at a time, so the
-   fire and the radio can never sound together inside the TV. The VPS
-   welds them into ONE stream instead (fire video + its crackle low +
-   the station at full volume, mixed live by ffmpeg). Only the
-   stations the VPS can actually fetch are mixable: Cogeco's streams
-   arrive silent from the VPS's US address and Bell's big three refuse
-   it outright; those stations fall back to the plain fire. */
+   fire and the radio can never sound together inside the TV. They are
+   welded into ONE stream instead (fire video + its crackle low + the
+   station at full volume, mixed live by ffmpeg). First choice is the
+   mixer running ON the TV itself (a small Node server, foyer-tv.js,
+   driving a downloaded ffmpeg): the TV is in Canada, so every station
+   is fetchable there and the Foyer works for all of them. If the
+   local mixer cannot be set up or started, the VPS mixer below is
+   the fallback — but only for the stations the VPS can actually
+   fetch: Cogeco's streams arrive silent from the VPS's US address and
+   Bell's big three refuse it outright. Anything else gets the plain
+   fire. fireMix is false, 'local' or 'vps' while the fire is open. */
 var FIRE_MIX_BASE = 'http://107.172.80.40:8909/f-9039b50571df3740/';
 var MIXABLE = { premiere: 1, musique: 1, radiox: 1, wknd: 1, blvd: 1,
   qub: 1, tsn: 1, cjad: 1, noel: 1, xmas: 1, boot: 1, paradise: 1,
   coast70: 1, groove: 1, sonic: 1, fluid: 1,
   wknd919: 1, energie921: 1, energie945: 1, rouge1053: 1,
   boom1041: 1, boom1065: 1, m105: 1 };
+var FOYER_LOCAL = 'http://127.0.0.1:8910/';
+var FOYER_TOOLS = 'https://github.com/StarkillerVv/qc-radio/releases/download/foyer-tools-v1/';
+var FOYER_DIR = '/media/developer/qcradio-ffmpeg';
 var fireMix = false;
+var fireGen = 0;          /* bumped on every show/hide: stale async callbacks bail out */
+var fireStartXhr = null;  /* the pending local /start request, aborted on exit */
 
 var STATIONS = [
   { id: 'wknd919', acc: '#3f6fb5', name: 'WKND 91.9', sub: 'Montréal • Musique', streams: [STW + 'CKLXFMAAC_SC'], dark: true },
@@ -316,11 +326,11 @@ function paintPlayer() {
   fireBtn.className = pfocus === 2 ? 'focused' : '';
 }
 function fireAvail() {
-  /* The Foyer is only offered when the mix can actually play: a
-     station the VPS can fetch, playing now. For the stations fenced
-     off from the VPS's US address (Cogeco silent, Bell refusing) the
-     button is not shown at all. */
-  return wantPlay && cur >= 0 && !!MIXABLE[STATIONS[cur].id];
+  /* The Foyer is offered for every station while one is playing: the
+     mixer runs on the TV now, and from the TV's own Canadian address
+     no station is fenced off. The VPS list (MIXABLE) only decides the
+     fallback when the local mixer cannot run. */
+  return wantPlay && cur >= 0;
 }
 function clearTimers() {
   if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
@@ -425,40 +435,167 @@ function hideBlack() {
   if (blackHintTimer) { clearTimeout(blackHintTimer); blackHintTimer = null; }
   restoreBacklight();
 }
+/* ---------- Foyer: local mixer on the TV (foyer-tv.js + ffmpeg) ---------- */
+function foyerGet(path) {
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', FOYER_LOCAL + path, true);
+    x.timeout = 4000;
+    x.send();
+  } catch (e) {}
+}
+/* Make sure ffmpeg and foyer-tv.js are in place under FOYER_DIR.
+   ffmpeg is a one-time ~30 MB download, the build matching the TV's
+   processor (aarch64 -> arm64, anything else -> armhf). A copy that
+   exists but will not run is downloaded again. */
+function foyerInstall(cb) {
+  var lines = [
+    'D=' + FOYER_DIR,
+    'mkdir -p $D',
+    'if [ ! -x $D/ffmpeg ] || ! $D/ffmpeg -version >/dev/null 2>&1; then',
+    '  A=$(uname -m)',
+    '  if [ "$A" = "aarch64" ]; then F=ffmpeg-arm64.gz; else F=ffmpeg-armhf.gz; fi',
+    "  curl -sL '" + FOYER_TOOLS + "'$F | gunzip > $D/ffmpeg.tmp && chmod 755 $D/ffmpeg.tmp && mv $D/ffmpeg.tmp $D/ffmpeg",
+    'fi',
+    'cp /media/developer/apps/usr/palm/applications/com.starkillervv.qcradio/foyer-tv.js $D/foyer-tv.js 2>/dev/null || cp /usr/palm/applications/com.starkillervv.qcradio/foyer-tv.js $D/foyer-tv.js 2>/dev/null',
+    'if [ -x $D/ffmpeg ] && [ -f $D/foyer-tv.js ]; then echo FOYER_READY; else echo FOYER_FAIL; fi'
+  ];
+  execRaw(lines.join('\n'), function (err, out) {
+    cb(!err && !!out && out.indexOf('FOYER_READY') >= 0);
+  });
+}
+/* The local server counts as up when the probe gets ANY HTTP answer at
+   all (a 404 for a playlist that does not exist yet is fine); only a
+   network error or a timeout means it is down. */
+function foyerProbe(cb) {
+  var x = new XMLHttpRequest();
+  var done = false;
+  function fin(up) { if (!done) { done = true; cb(up); } }
+  x.open('GET', FOYER_LOCAL + 'live.m3u8', true);
+  x.timeout = 2500;
+  x.onload = function () { fin(true); };
+  x.onerror = function () { fin(false); };
+  x.ontimeout = function () { fin(false); };
+  try { x.send(); } catch (e) { fin(false); }
+}
+/* Ask the local server to start mixing this station. It answers
+   {"ok":true} only once the mixed playlist is ready (up to ~25 s). */
+function foyerStart(id, url, cb) {
+  var x = new XMLHttpRequest();
+  fireStartXhr = x;
+  var done = false;
+  function fin(ok) {
+    if (done) return;
+    done = true;
+    if (fireStartXhr === x) fireStartXhr = null;
+    cb(ok);
+  }
+  x.open('GET', FOYER_LOCAL + 'start?s=' + encodeURIComponent(id) + '&u=' + encodeURIComponent(url), true);
+  x.timeout = 35000;
+  x.onload = function () {
+    var ok = false;
+    if (x.status === 200) {
+      try { ok = JSON.parse(x.responseText).ok === true; }
+      catch (e) { ok = x.responseText.indexOf('"ok":true') >= 0 || x.responseText.indexOf('"ok": true') >= 0; }
+    }
+    fin(ok);
+  };
+  x.onerror = function () { fin(false); };
+  x.ontimeout = function () { fin(false); };
+  try { x.send(); } catch (e) { fin(false); }
+}
+/* Full local setup: tools in place, server running, mix started.
+   cb(true) only when the mixed playlist is ready to play. */
+function ensureFoyerLocal(id, url, cb) {
+  foyerInstall(function (ok) {
+    if (!ok) { cb(false); return; }
+    foyerProbe(function (up) {
+      if (up) { foyerStart(id, url, cb); return; }
+      execRaw('nohup /usr/bin/node ' + FOYER_DIR + '/foyer-tv.js > /tmp/qcradio-foyer-server.log 2>&1 &', function () {
+        setTimeout(function () {
+          foyerProbe(function (up2) {
+            if (!up2) { cb(false); return; }
+            foyerStart(id, url, cb);
+          });
+        }, 1500);
+      });
+    });
+  });
+}
+function playVpsFire() {
+  fireMix = 'vps';
+  fireHint.textContent = 'Le foyer se prépare…';
+  fireHint.className = '';
+  if (fireHintTimer) clearTimeout(fireHintTimer);
+  fireHintTimer = setTimeout(function () { fireHint.className = 'fade'; }, 6000);
+  fireVid.src = FIRE_MIX_BASE + STATIONS[cur].id + '/live.m3u8';
+  fireVid.load();
+  var p = fireVid.play();
+  if (p && p.catch) p.catch(function () {});
+}
+function playPlainFire() {
+  fireMix = false;
+  fireHint.textContent = 'Retour : revenir à la radio';
+  fireHint.className = '';
+  if (fireHintTimer) clearTimeout(fireHintTimer);
+  fireHintTimer = setTimeout(function () { fireHint.className = 'fade'; }, 3500);
+  fireVid.src = FIRE_URL;
+  fireVid.load();
+  var p = fireVid.play();
+  if (p && p.catch) p.catch(function () {});
+}
 function showFire() {
   fireEl.style.display = 'block';
   fireHint.className = '';
   if (fireHintTimer) clearTimeout(fireHintTimer);
   fireVid.muted = false;
-  if (wantPlay && cur >= 0 && MIXABLE[STATIONS[cur].id]) {
-    /* The mix path: pause the radio element and play the single
-       welded stream from the VPS. It takes a few seconds to start. */
-    fireMix = true;
-    audio.pause();
-    fireHint.textContent = 'Le foyer se prépare…';
-    fireHintTimer = setTimeout(function () { fireHint.className = 'fade'; }, 6000);
-    fireVid.src = FIRE_MIX_BASE + STATIONS[cur].id + '/live.m3u8';
-  } else {
-    /* Plain fire with its crackle: no station playing, or one the VPS
-       cannot fetch. The radio waits and resumes on exit. */
+  var gen = ++fireGen;
+  if (wantPlay && cur >= 0) {
+    /* Local-first mix: set the on-TV mixer up while the preparing
+       hint is on screen (the first-ever run downloads ~30 MB of
+       ffmpeg, so this can take a while) and keep the radio playing
+       until the mix is ready to take over. Any failure degrades to
+       the VPS mix for the stations it can fetch, else to the plain
+       fire. Leaving the fire bumps fireGen, so a setup that finishes
+       late does nothing. */
     fireMix = false;
-    fireHint.textContent = 'Retour : revenir à la radio';
-    fireHintTimer = setTimeout(function () { fireHint.className = 'fade'; }, 3500);
-    fireVid.src = FIRE_URL;
+    fireHint.textContent = 'Le foyer se prépare…';
+    var st = STATIONS[cur];
+    ensureFoyerLocal(st.id, st.streams[streamIdx], function (ok) {
+      if (gen !== fireGen || fireEl.style.display !== 'block') return;
+      if (ok) {
+        fireMix = 'local';
+        audio.pause();
+        fireVid.src = FOYER_LOCAL + 'live.m3u8';
+        fireVid.load();
+        var p = fireVid.play();
+        if (p && p.catch) p.catch(function () {});
+      } else if (MIXABLE[st.id]) {
+        audio.pause();
+        playVpsFire();
+      } else {
+        playPlainFire();
+      }
+    });
+  } else {
+    /* Plain fire with its crackle: no station playing. The radio
+       waits and resumes on exit. */
+    playPlainFire();
   }
-  fireVid.load();
-  var p = fireVid.play();
-  if (p && p.catch) p.catch(function () {});
 }
 function hideFire() {
+  fireGen++;
+  if (fireStartXhr) { try { fireStartXhr.abort(); } catch (e) {} fireStartXhr = null; }
   if (fireHintTimer) { clearTimeout(fireHintTimer); fireHintTimer = null; }
+  var mode = fireMix;
+  fireMix = false;
   fireVid.pause();
   fireVid.removeAttribute('src');
   fireVid.load();
   fireEl.style.display = 'none';
-  if (fireMix) {
-    fireMix = false;
-    try { var x = new XMLHttpRequest(); x.open('GET', FIRE_MIX_BASE + 'stop', true); x.timeout = 4000; x.send(); } catch (e) {}
+  if (mode === 'local' || mode === 'vps') {
+    if (mode === 'local') foyerGet('stop');
+    else try { var x = new XMLHttpRequest(); x.open('GET', FIRE_MIX_BASE + 'stop', true); x.timeout = 4000; x.send(); } catch (e) {}
     /* Restart the radio fresh on its first stream. */
     if (wantPlay) { streamIdx = 0; connect(); paintPlayer(); paintGrid(); }
   } else if (wantPlay && audio.paused) {
@@ -557,16 +694,22 @@ fireVid.addEventListener('playing', function () {
   }
 });
 fireVid.addEventListener('error', function () {
-  /* The mix did not come up (VPS down, station refused): fall back to
-     the plain fire so the screen never stays black. */
-  if (fireEl.style.display === 'block' && fireMix) {
-    fireMix = false;
-    fireHint.textContent = 'Retour : revenir à la radio';
-    fireVid.src = FIRE_URL;
-    fireVid.load();
-    var p = fireVid.play();
-    if (p && p.catch) p.catch(function () {});
+  /* A mix did not come up (or died mid-play): degrade one level —
+     local mix to the VPS mix when the station allows it, any mix to
+     the plain fire — so the screen never stays black. The plain fire
+     is loaded with fireMix already false, so this cannot loop. */
+  if (fireEl.style.display !== 'block' || !fireMix) return;
+  if (fireMix === 'local' && cur >= 0 && MIXABLE[STATIONS[cur].id]) {
+    foyerGet('stop');
+    playVpsFire();
+    return;
   }
+  fireMix = false;
+  fireHint.textContent = 'Retour : revenir à la radio';
+  fireVid.src = FIRE_URL;
+  fireVid.load();
+  var p = fireVid.play();
+  if (p && p.catch) p.catch(function () {});
 }, true);
 
 document.addEventListener('keydown', function (e) {
@@ -638,7 +781,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.3.0';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.4.0';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */

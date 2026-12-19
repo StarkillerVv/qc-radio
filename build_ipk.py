@@ -20,7 +20,7 @@ import time
 APP_ID = "com.starkillervv.qcradio"
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(HERE, "qc-radio")
-FILES = ["appinfo.json", "index.html", "icon.png", "largeIcon.png", "splash.png"]
+FILES = ["appinfo.json", "index.html", "icon.png", "largeIcon.png", "splash.png", "foyer-tv.js"]
 LOGOS = sorted(os.listdir(os.path.join(SRC, "logos")))
 
 

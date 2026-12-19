@@ -51,8 +51,10 @@ their respective stations.
   playing; any key wakes and restores your backlight level.
 - **Foyer** — a full-screen fireplace, its crackle low under the music.
   webOS plays only one media stream at a time, so the fire and the
-  station are mixed into a single stream by a small companion server;
-  the button only appears for the stations that server can fetch.
+  station are mixed into a single stream by a small mixer that runs
+  on the TV itself (`qc-radio/foyer-tv.js`, plus a static ffmpeg it
+  downloads once, on first use, from this repo's `foyer-tools-v1`
+  release). Works for every station, on any rooted webOS TV.
   **Back** returns to the player and the station restarts.
 - The remote's Play / Pause / Stop keys also work on the player.
 
@@ -162,9 +164,11 @@ appartiennent à leurs stations respectives.
 - **Foyer** — un feu de foyer plein écran, son crépitement doucement
   sous la musique. webOS ne joue qu'un seul flux multimédia à la fois,
   alors le feu et la station sont mélangés en un seul flux par un petit
-  serveur compagnon; le bouton n'apparaît que pour les stations que ce
-  serveur peut capter. **Retour** revient au lecteur et la station
-  repart.
+  mixeur qui roule sur la TV elle-même (`qc-radio/foyer-tv.js`, avec un
+  ffmpeg statique qu'il télécharge une seule fois, au premier usage,
+  depuis la version `foyer-tools-v1` de ce dépôt). Fonctionne pour
+  toutes les stations, sur n'importe quelle TV webOS rootée.
+  **Retour** revient au lecteur et la station repart.
 - Les touches Lecture / Pause / Stop de la télécommande fonctionnent
   aussi sur le lecteur.
 
