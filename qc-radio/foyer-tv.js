@@ -16,14 +16,28 @@
  *
  * Endpoints (127.0.0.1:8910 only):
  *   GET /start?s=<stationId>&u=<urlencoded audio stream URL>
- *       Resolve redirects for u, (re)start the mix, wait until the
- *       playlist has at least 2 segments, then {"ok":true}.
+ *       (Re)start the mix, wait until the playlist has at least 2
+ *       segments, then {"ok":true}.
  *       502 {"ok":false} if ffmpeg dies or takes too long.
  *   GET /live.m3u8        the live playlist of the current mix
  *   GET /seg_<digits>.ts  one segment of the current mix
  *   GET /stop             stop the mix now
+ *   GET /fire.m3u8        proxy: the fireplace playlist, rewritten
+ *   GET /fireabs?u=<url>  proxy: one upstream file (segment/playlist)
+ *   GET /radio            proxy: the current station's audio stream
  * A reaper stops ffmpeg after 90 s without any request. One mix at
  * a time: a new /start replaces the old one.
+ *
+ * Why the proxy endpoints exist (hardware-proven on the RCA TV,
+ * 2026-12-19): the static ffmpeg binary CANNOT resolve hostnames on
+ * webOS. The TV's DNS is a local stub (resolv.conf points at
+ * 127.0.0.1, connman's proxy) that the system resolver, curl and
+ * Node all use fine, but ffmpeg's own resolver dies with "Failed to
+ * resolve hostname: System error" on the very first input. So
+ * ffmpeg only ever talks to 127.0.0.1: this server, whose Node
+ * resolves and fetches both upstream streams itself, feeds them to
+ * ffmpeg over localhost. The fireplace is an HLS stream, so its
+ * playlist is rewritten to route every segment through /fireabs.
  *
  * Written for webOS 5's Node 8.12: no optional chaining, no nullish
  * coalescing, no fs.rmSync, no async/await. Core modules only.
@@ -45,6 +59,7 @@ var WORK = '/tmp/qcradio-foyer';
 var LOGFILE = '/tmp/qcradio-foyer-ffmpeg.log';
 var FIRE_VIDEO = 'https://d21izs34d0y5tl.cloudfront.net/' +
   '1080_2p-vtt/index.m3u8';
+var LOCAL = 'http://127.0.0.1:' + PORT;
 var START_TIMEOUT_MS = 25000;
 var IDLE_LIMIT_MS = 90000;
 
@@ -73,13 +88,23 @@ function resolveUrl(rawUrl, cb) {
   });
 }
 
+/* Node 8's http.get has no (url, options, callback) form: passing
+ * an options object as the second argument throws, which is why the
+ * original follow() silently fell back to raw URLs everywhere (and
+ * why the first proxy version 404'd). The one-argument options
+ * object built from url.parse works on every Node version. */
+function getOpts(target) {
+  var o = url.parse(target);
+  o.headers = { 'User-Agent': 'QC-Radio-Foyer/1.0' };
+  o.agent = false;
+  return o;
+}
+
 function follow(current, redirectsLeft, cb) {
   var mod = current.indexOf('https:') === 0 ? https : http;
   var req;
   try {
-    req = mod.get(current, {
-      headers: { 'User-Agent': 'QC-Radio-Foyer/1.0' }
-    }, function (res) {
+    req = mod.get(getOpts(current), function (res) {
       var status = res.statusCode || 0;
       var loc = res.headers.location;
       res.resume();
@@ -177,13 +202,22 @@ function runStartQueue() {
 }
 
 function doStart(station, rawUrl, done) {
-  resolveUrl(rawUrl, function (audio) {
-    stopMix();
-    cleanWorkdir();
+  stopMix();
+  cleanWorkdir();
+  // State goes in BEFORE the spawn: ffmpeg connects to the /radio
+  // proxy immediately, and the proxy needs to know the station.
+  state.station = station;
+  state.rawUrl = rawUrl;
+  {
     var args = [
       '-hide_banner', '-loglevel', 'warning',
-      '-thread_queue_size', '1024', '-i', FIRE_VIDEO,
-      '-thread_queue_size', '1024', '-i', audio,
+      // ffmpeg cannot resolve hostnames on webOS (see the header),
+      // so both inputs are this server's own localhost proxies.
+      '-thread_queue_size', '1024', '-i', LOCAL + '/fire.m3u8',
+      '-thread_queue_size', '1024',
+      '-reconnect', '1', '-reconnect_streamed', '1',
+      '-reconnect_delay_max', '5',
+      '-i', LOCAL + '/radio',
       '-filter_complex',
       // Both audios are re-stamped from zero first: the fireplace
       // HLS carries absolute timestamps while the radio stream
@@ -223,8 +257,6 @@ function doStart(station, rawUrl, done) {
     try { fs.closeSync(logFd); } catch (e) {}
     state.proc = proc;
     state.procExited = false;
-    state.station = station;
-    state.rawUrl = rawUrl;
     state.last = Date.now();
     var finished = false;
     proc.on('exit', function () {
@@ -271,7 +303,7 @@ function doStart(station, rawUrl, done) {
         done(false);
       }
     }, 500);
-  });
+  }
 }
 
 /* Reaper: stop ffmpeg after 90 s without any request. */
@@ -281,6 +313,169 @@ setInterval(function () {
     stopMix();
   }
 }, 15000);
+
+/* ---------------------------------------------------------------- */
+/* Upstream proxy: Node fetches, ffmpeg only sees localhost.         */
+/* openUpstream follows redirects and hands back the live response   */
+/* (paused) plus the request, so the caller can pipe it or buffer    */
+/* it, and abort it when the consumer goes away.                     */
+/* ---------------------------------------------------------------- */
+function openUpstream(target, redirectsLeft, cb) {
+  var mod = target.indexOf('https:') === 0 ? https : http;
+  var req;
+  try {
+    req = mod.get(getOpts(target), function (res) {
+      var status = res.statusCode || 0;
+      var loc = res.headers.location;
+      if (status >= 300 && status < 400 && loc && redirectsLeft > 0) {
+        res.resume();
+        req.abort();
+        openUpstream(url.resolve(target, loc), redirectsLeft - 1, cb);
+        return;
+      }
+      cb(null, { res: res, req: req, finalUrl: target });
+    });
+  } catch (e) {
+    cb(e || new Error('open failed'), null);
+    return;
+  }
+  req.on('error', function (err) { cb(err, null); });
+  req.setTimeout(20000, function () { req.abort(); });
+}
+
+function bufferBody(res, cap, cb) {
+  var chunks = [];
+  var size = 0;
+  var done = false;
+  res.on('data', function (chunk) {
+    if (done) return;
+    size += chunk.length;
+    if (size > cap) {
+      done = true;
+      cb(new Error('body too large'), null);
+      return;
+    }
+    chunks.push(chunk);
+  });
+  res.on('end', function () {
+    if (!done) { done = true; cb(null, Buffer.concat(chunks)); }
+  });
+  res.on('error', function (err) {
+    if (!done) { done = true; cb(err, null); }
+  });
+}
+
+/* Fetch a playlist, rewrite every segment/key reference to route
+ * back through /fireabs, and serve it. Relative references resolve
+ * against the playlist's final (post-redirect) URL. */
+function servePlaylist(target, res) {
+  state.last = Date.now();
+  openUpstream(target, 5, function (err, up) {
+    if (err || !up) { send404(res); return; }
+    bufferBody(up.res, 1048576, function (err2, body) {
+      if (err2 || !body) { send404(res); return; }
+      var base = up.finalUrl;
+      var lines = body.toString('utf8').split('\n');
+      var out = [];
+      for (var i = 0; i < lines.length; i++) {
+        var line = lines[i].replace(/\r$/, '');
+        if (line === '') continue;
+        if (line.charAt(0) === '#') {
+          line = line.replace(/URI="([^"]+)"/, function (m, uri) {
+            if (/^https?:\/\//.test(uri)) {
+              return 'URI="/fireabs?u=' + encodeURIComponent(uri) + '"';
+            }
+            return 'URI="/fireabs?u=' +
+              encodeURIComponent(url.resolve(base, uri)) + '"';
+          });
+          out.push(line);
+        } else if (/^https?:\/\//.test(line)) {
+          out.push('/fireabs?u=' + encodeURIComponent(line));
+        } else {
+          out.push('/fireabs?u=' +
+            encodeURIComponent(url.resolve(base, line)));
+        }
+      }
+      var text = out.join('\n') + '\n';
+      res.writeHead(200, {
+        'Content-Type': 'application/vnd.apple.mpegurl',
+        'Content-Length': Buffer.byteLength(text),
+        'Cache-Control': 'no-cache'
+      });
+      res.end(text);
+    });
+  });
+}
+
+/* Pipe one upstream file to the consumer. A playlist in disguise
+ * (by extension or content type) is rewritten instead of piped, so
+ * nested playlists keep working. */
+function serveBytes(target, res) {
+  state.last = Date.now();
+  openUpstream(target, 5, function (err, up) {
+    if (err || !up) { send404(res); return; }
+    var ctype = up.res.headers['content-type'] || '';
+    if (/mpegurl/i.test(ctype) || /\.m3u8($|\?)/.test(up.finalUrl)) {
+      bufferBody(up.res, 1048576, function (err2, body) {
+        if (err2 || !body) { send404(res); return; }
+        var base = up.finalUrl;
+        var lines = body.toString('utf8').split('\n');
+        var out = [];
+        for (var i = 0; i < lines.length; i++) {
+          var line = lines[i].replace(/\r$/, '');
+          if (line === '') continue;
+          if (line.charAt(0) === '#') { out.push(line); }
+          else if (/^https?:\/\//.test(line)) {
+            out.push('/fireabs?u=' + encodeURIComponent(line));
+          } else {
+            out.push('/fireabs?u=' +
+              encodeURIComponent(url.resolve(base, line)));
+          }
+        }
+        var text = out.join('\n') + '\n';
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.apple.mpegurl',
+          'Content-Length': Buffer.byteLength(text),
+          'Cache-Control': 'no-cache'
+        });
+        res.end(text);
+      });
+      return;
+    }
+    res.writeHead(up.res.statusCode || 200, {
+      'Content-Type': ctype || 'application/octet-stream',
+      'Cache-Control': 'no-cache'
+    });
+    up.res.pipe(res);
+    res.on('close', function () {
+      try { up.req.abort(); } catch (e) {}
+    });
+  });
+}
+
+/* The station's audio, proxied for ffmpeg. The redirect-resolved
+ * URL is cached across ffmpeg reconnects, so a reconnect keeps the
+ * same upstream session instead of minting a new one each time. */
+function serveRadio(res) {
+  if (!state.rawUrl) { send404(res); return; }
+  state.last = Date.now();
+  resolveUrl(state.rawUrl, function (audio) {
+    openUpstream(audio, 3, function (err, up) {
+      if (err || !up) { send404(res); return; }
+      console.log('foyer-tv: radio connected, ' +
+        (up.res.statusCode || 0) + ' ' +
+        (up.res.headers['content-type'] || ''));
+      res.writeHead(up.res.statusCode || 200, {
+        'Content-Type': up.res.headers['content-type'] || 'audio/mpeg',
+        'Cache-Control': 'no-cache'
+      });
+      up.res.pipe(res);
+      res.on('close', function () {
+        try { up.req.abort(); } catch (e) {}
+      });
+    });
+  });
+}
 
 /* ---------------------------------------------------------------- */
 /* HTTP server                                                       */
@@ -349,6 +544,26 @@ var server = http.createServer(function (req, res) {
 
   if (/^\/seg_\d+\.ts$/.test(pathname)) {
     sendFile(res, path.join(WORK, pathname.slice(1)), 'video/mp2t');
+    return;
+  }
+
+  if (pathname === '/fire.m3u8') {
+    servePlaylist(FIRE_VIDEO, res);
+    return;
+  }
+
+  if (pathname === '/fireabs') {
+    var target = parsed.query.u;
+    if (!target || !/^https?:\/\//.test(String(target))) {
+      send404(res);
+      return;
+    }
+    serveBytes(String(target), res);
+    return;
+  }
+
+  if (pathname === '/radio') {
+    serveRadio(res);
     return;
   }
 
