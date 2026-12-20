@@ -53,6 +53,11 @@ var childProcess = require('child_process');
 
 var PORT = 8910;
 var HOST = '127.0.0.1';
+/* Build stamp, checked by the app in the installed copy and served
+ * at /version: a detached server outlives app updates, so the app
+ * must be able to prove the RUNNING server is the one it shipped.
+ * Bump this and FOYER_BUILD in the app together. */
+var SERVER_BUILD = 'proxy-3';
 var FFMPEG = process.env.FFMPEG_PATH ||
   '/media/developer/qcradio-ffmpeg/ffmpeg';
 var WORK = '/tmp/qcradio-foyer';
@@ -547,6 +552,16 @@ var server = http.createServer(function (req, res) {
     return;
   }
 
+  if (pathname === '/version') {
+    res.writeHead(200, {
+      'Content-Type': 'text/plain',
+      'Content-Length': SERVER_BUILD.length,
+      'Cache-Control': 'no-cache'
+    });
+    res.end(SERVER_BUILD);
+    return;
+  }
+
   if (pathname === '/fire.m3u8') {
     servePlaylist(FIRE_VIDEO, res);
     return;
@@ -592,5 +607,10 @@ server.on('error', function (err) {
 });
 
 server.listen(PORT, HOST, function () {
-  console.log('foyer-tv: listening on ' + HOST + ':' + PORT);
+  console.log('foyer-tv ' + SERVER_BUILD + ': listening on ' +
+    HOST + ':' + PORT + ' (pid ' + process.pid + ')');
+  try {
+    fs.writeFileSync('/tmp/qcradio-foyer-server.pid',
+      String(process.pid));
+  } catch (e) {}
 });

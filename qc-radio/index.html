@@ -450,7 +450,7 @@ function foyerInstall(cb) {
     'cp /media/developer/apps/usr/palm/applications/com.starkillervv.qcradio/foyer-tv.js $D/foyer-tv.js 2>/dev/null || cp /usr/palm/applications/com.starkillervv.qcradio/foyer-tv.js $D/foyer-tv.js 2>/dev/null',
     "printf '%s\\n' '#!/bin/sh' 'setsid /usr/bin/node " + FOYER_DIR + "/foyer-tv.js >>/tmp/qcradio-foyer-server.log 2>&1 </dev/null || nohup /usr/bin/node " + FOYER_DIR + "/foyer-tv.js >>/tmp/qcradio-foyer-server.log 2>&1 </dev/null &' > $D/start-foyer.sh",
     'chmod 755 $D/start-foyer.sh',
-    'if [ -x $D/ffmpeg ] && [ -f $D/foyer-tv.js ] && [ -f $D/start-foyer.sh ]; then echo FOYER_READY; else echo FOYER_FAIL; fi'
+    'if [ -x $D/ffmpeg ] && grep -q proxy-3 $D/foyer-tv.js 2>/dev/null && [ -f $D/start-foyer.sh ]; then echo FOYER_READY; else echo FOYER_FAIL; fi'
   ];
   execRaw(lines.join('\n'), function (err, out) {
     cb(!err && !!out && out.indexOf('FOYER_READY') >= 0);
@@ -491,11 +491,23 @@ function foyerWaitUp(tries, cb) {
   });
 }
 /* At app launch: tools in place and the mixer server already running,
-   so pressing Foyer only has to ask for the mix itself. */
+   so pressing Foyer only has to ask for the mix itself. The server
+   is killed and restarted fresh at every launch, on purpose: it is
+   detached, so a server started by an older version survives app
+   updates and keeps holding the port, and the bare probe cannot
+   tell old code from new. That is exactly what happened to
+   v1.4.2/v1.4.3 on the first TV: every test was served by the
+   pre-proxy server from the first morning, still feeding ffmpeg
+   the direct fireplace URL. The kill scan matches the server's
+   command line in /proc (the [.] keeps the scan from matching its
+   own shell), and the server is stateless at app start, so nothing
+   is lost by restarting it. */
 function foyerBoot() {
   foyerInstall(function (ok) {
     if (!ok) return;
-    foyerProbe(function (up) { if (!up) foyerLaunch(function () {}); });
+    execRaw("for d in /proc/[0-9]*; do if grep -q 'foyer-tv[.]js' $d/cmdline 2>/dev/null; then kill ${d#/proc/} 2>/dev/null; fi; done; true", function () {
+      setTimeout(function () { foyerLaunch(function () {}); }, 500);
+    });
   });
 }
 /* Ask the local server to start mixing this station. It answers
@@ -776,7 +788,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.4.3';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.4.4';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
