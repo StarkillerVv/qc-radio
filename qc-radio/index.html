@@ -228,7 +228,8 @@ var STATIONS = [
   { id: 'coast70', acc: '#e07b39',  name: 'Left Coast 70s', sub: 'Années 70 • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/seventies-128-mp3', 'https://ice2.somafm.com/seventies-128-mp3', 'https://ice3.somafm.com/seventies-128-mp3'] },
   { id: 'groove', acc: '#3f9e4d',   name: 'Groove Salad',   sub: 'Électro chill • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/groovesalad-128-mp3', 'https://ice2.somafm.com/groovesalad-128-mp3', 'https://ice3.somafm.com/groovesalad-128-mp3'] },
   { id: 'sonic', acc: '#5b2d8e',    name: 'Sonic Universe', sub: 'Jazz • SomaFM (É.-U.)',   streams: ['https://ice1.somafm.com/sonicuniverse-128-mp3', 'https://ice2.somafm.com/sonicuniverse-128-mp3', 'https://ice3.somafm.com/sonicuniverse-128-mp3'] },
-  { id: 'fluid', acc: '#555f6e',    name: 'Fluid',          sub: 'Hip-hop soul • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/fluid-128-mp3', 'https://ice2.somafm.com/fluid-128-mp3', 'https://ice3.somafm.com/fluid-128-mp3'] }
+  { id: 'fluid', acc: '#555f6e',    name: 'Fluid',          sub: 'Hip-hop soul • SomaFM (É.-U.)', streams: ['https://ice1.somafm.com/fluid-128-mp3', 'https://ice2.somafm.com/fluid-128-mp3', 'https://ice3.somafm.com/fluid-128-mp3'] },
+  { id: 'raccoon', acc: '#c05f1e',  name: 'Crazy Raccoon',  sub: 'New Country • Pays-Bas', streams: ['https://server7.radio-streams.net/proxy/crazyraccoon/stream'] }
 ];
 var COLS = 6;
 /* The RCA remote's Back can arrive as several codes; the TV may also take
@@ -788,7 +789,7 @@ window.addEventListener('popstate', function () {
 });
 
 /* ---------- update check + self-install (GitHub Releases) ---------- */
-var APP_VERSION = '1.4.4';   /* stamped by build_ipk.py at build time */
+var APP_VERSION = '1.4.5';   /* stamped by build_ipk.py at build time */
 var updInfo = null;          /* { tag, url } when a newer release exists */
 var updOpen = false;
 var updChoice = 0;           /* 0 = Oui, 1 = Non */
