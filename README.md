@@ -14,29 +14,29 @@ In dial order, lowest number first:
 
 | | |
 |---|---|
-| WKND 91.9 (Montréal) | Énergie 92.1 (Drummondville) |
-| The Beat 92.5 (Montréal) | FM93 93.3 (Québec) |
-| Rythme 93.7 (Sherbrooke) | Énergie 94.3 (Montréal) |
-| Énergie 94.5 (Saguenay) | Rouge 94.7 (Trois-Rivières) |
-| Rouge 94.9 (Gatineau) | ICI Première 95.1 (Montréal) |
-| Virgin 95.9 (Montréal) | CKOI 96.9 (Montréal) |
-| CHOM 97.7 (Montréal) | Radio X 98.1 (Québec) |
-| 98.5 FM (Montréal) | WKND 99.5 (Montréal) |
-| Rythme 100.1 (Trois-Rivières) | ICI Musique 100.7 (Montréal) |
-| BLVD 102.1 (Québec) | CIME 103.9 (Saint-Jérôme) |
-| Rythme 104.1 (Gatineau) | Boom 104.1 (Saint-Jean-sur-Richelieu) |
-| 104.7 Outaouais (Gatineau) | M105 104.9 (Granby) |
-| Rouge 105.3 (Drummondville) | Rythme 105.7 (Montréal) |
-| Énergie 106.1 (Sherbrooke) | Boom 106.5 (Saint-Hyacinthe) |
-| 106.9 Mauricie (Trois-Rivières) | Rouge 107.3 (Montréal) |
-| CKOY 107.7 (Sherbrooke) | QUB radio (numérique) |
-| TSN 690 (Montréal) | CKAC 730 (Montréal) |
-| CJAD 800 (Montréal) | La radio de Noël (webradio) |
-| Christmas Lounge — SomaFM (USA) | Boot Liquor — country (SomaFM) |
-| Radio Paradise — rock (USA) | Left Coast 70s (SomaFM) |
-| Groove Salad — electro chill (SomaFM) | Sonic Universe — jazz (SomaFM) |
-| Fluid — hip-hop soul (SomaFM) | Crazy Raccoon — new country (Pays-Bas) |
-| Riley Green — custom station | |
+| Riley Green — custom station | WKND 91.9 (Montréal) |
+| Énergie 92.1 (Drummondville) | The Beat 92.5 (Montréal) |
+| FM93 93.3 (Québec) | Rythme 93.7 (Sherbrooke) |
+| Énergie 94.3 (Montréal) | Énergie 94.5 (Saguenay) |
+| Rouge 94.7 (Trois-Rivières) | Rouge 94.9 (Gatineau) |
+| ICI Première 95.1 (Montréal) | Virgin 95.9 (Montréal) |
+| CKOI 96.9 (Montréal) | CHOM 97.7 (Montréal) |
+| Radio X 98.1 (Québec) | 98.5 FM (Montréal) |
+| WKND 99.5 (Montréal) | Rythme 100.1 (Trois-Rivières) |
+| ICI Musique 100.7 (Montréal) | BLVD 102.1 (Québec) |
+| CIME 103.9 (Saint-Jérôme) | Rythme 104.1 (Gatineau) |
+| Boom 104.1 (Saint-Jean-sur-Richelieu) | 104.7 Outaouais (Gatineau) |
+| M105 104.9 (Granby) | Rouge 105.3 (Drummondville) |
+| Rythme 105.7 (Montréal) | Énergie 106.1 (Sherbrooke) |
+| Boom 106.5 (Saint-Hyacinthe) | 106.9 Mauricie (Trois-Rivières) |
+| Rouge 107.3 (Montréal) | CKOY 107.7 (Sherbrooke) |
+| QUB radio (numérique) | TSN 690 (Montréal) |
+| CKAC 730 (Montréal) | CJAD 800 (Montréal) |
+| La radio de Noël (webradio) | Christmas Lounge — SomaFM (USA) |
+| Boot Liquor — country (SomaFM) | Radio Paradise — rock (USA) |
+| Left Coast 70s (SomaFM) | Groove Salad — electro chill (SomaFM) |
+| Sonic Universe — jazz (SomaFM) | Fluid — hip-hop soul (SomaFM) |
+| Crazy Raccoon — new country (Pays-Bas) |  |
 
 All streams are the stations' official live feeds. Station logos belong to
 their respective stations.
@@ -124,29 +124,29 @@ En ordre de cadran, du plus petit numéro au plus grand :
 
 | | |
 |---|---|
-| WKND 91.9 (Montréal) | Énergie 92.1 (Drummondville) |
-| The Beat 92.5 (Montréal) | FM93 93.3 (Québec) |
-| Rythme 93.7 (Sherbrooke) | Énergie 94.3 (Montréal) |
-| Énergie 94.5 (Saguenay) | Rouge 94.7 (Trois-Rivières) |
-| Rouge 94.9 (Gatineau) | ICI Première 95.1 (Montréal) |
-| Virgin 95.9 (Montréal) | CKOI 96.9 (Montréal) |
-| CHOM 97.7 (Montréal) | Radio X 98.1 (Québec) |
-| 98.5 FM (Montréal) | WKND 99.5 (Montréal) |
-| Rythme 100.1 (Trois-Rivières) | ICI Musique 100.7 (Montréal) |
-| BLVD 102.1 (Québec) | CIME 103.9 (Saint-Jérôme) |
-| Rythme 104.1 (Gatineau) | Boom 104.1 (Saint-Jean-sur-Richelieu) |
-| 104.7 Outaouais (Gatineau) | M105 104.9 (Granby) |
-| Rouge 105.3 (Drummondville) | Rythme 105.7 (Montréal) |
-| Énergie 106.1 (Sherbrooke) | Boom 106.5 (Saint-Hyacinthe) |
-| 106.9 Mauricie (Trois-Rivières) | Rouge 107.3 (Montréal) |
-| CKOY 107.7 (Sherbrooke) | QUB radio (numérique) |
-| TSN 690 (Montréal) | CKAC 730 (Montréal) |
-| CJAD 800 (Montréal) | La radio de Noël (webradio) |
-| Christmas Lounge — SomaFM (É.-U.) | Boot Liquor — country (SomaFM) |
-| Radio Paradise — rock (É.-U.) | Left Coast 70s (SomaFM) |
-| Groove Salad — électro chill (SomaFM) | Sonic Universe — jazz (SomaFM) |
-| Fluid — hip-hop soul (SomaFM) | Crazy Raccoon — new country (Pays-Bas) |
-| Riley Green — station perso | |
+| Riley Green — station perso | WKND 91.9 (Montréal) |
+| Énergie 92.1 (Drummondville) | The Beat 92.5 (Montréal) |
+| FM93 93.3 (Québec) | Rythme 93.7 (Sherbrooke) |
+| Énergie 94.3 (Montréal) | Énergie 94.5 (Saguenay) |
+| Rouge 94.7 (Trois-Rivières) | Rouge 94.9 (Gatineau) |
+| ICI Première 95.1 (Montréal) | Virgin 95.9 (Montréal) |
+| CKOI 96.9 (Montréal) | CHOM 97.7 (Montréal) |
+| Radio X 98.1 (Québec) | 98.5 FM (Montréal) |
+| WKND 99.5 (Montréal) | Rythme 100.1 (Trois-Rivières) |
+| ICI Musique 100.7 (Montréal) | BLVD 102.1 (Québec) |
+| CIME 103.9 (Saint-Jérôme) | Rythme 104.1 (Gatineau) |
+| Boom 104.1 (Saint-Jean-sur-Richelieu) | 104.7 Outaouais (Gatineau) |
+| M105 104.9 (Granby) | Rouge 105.3 (Drummondville) |
+| Rythme 105.7 (Montréal) | Énergie 106.1 (Sherbrooke) |
+| Boom 106.5 (Saint-Hyacinthe) | 106.9 Mauricie (Trois-Rivières) |
+| Rouge 107.3 (Montréal) | CKOY 107.7 (Sherbrooke) |
+| QUB radio (numérique) | TSN 690 (Montréal) |
+| CKAC 730 (Montréal) | CJAD 800 (Montréal) |
+| La radio de Noël (webradio) | Christmas Lounge — SomaFM (É.-U.) |
+| Boot Liquor — country (SomaFM) | Radio Paradise — rock (É.-U.) |
+| Left Coast 70s (SomaFM) | Groove Salad — électro chill (SomaFM) |
+| Sonic Universe — jazz (SomaFM) | Fluid — hip-hop soul (SomaFM) |
+| Crazy Raccoon — new country (Pays-Bas) |  |
 
 Tous les flux sont les flux officiels en direct des stations. Les logos
 appartiennent à leurs stations respectives.
