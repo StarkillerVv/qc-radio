@@ -50,7 +50,7 @@ def main():
         "Architecture: all\n"
         f"Installed-Size: {installed_size}\n"
         "Maintainer: StarkillerVv <nobody@example.com>\n"
-        "Description: Quebec radio player: 44 stations with their real "
+        "Description: Quebec radio player: 45 stations with their real "
         "logos, one black-screen button for listening in the dark.\n"
         "webOS-Package-Format-Version: 2\n"
         "webOS-Packager-Version: 1.0.0\n"

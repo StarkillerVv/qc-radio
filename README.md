@@ -1,6 +1,6 @@
 # QC Radio — Québec radio player for webOS TVs
 
-A simple radio player for rooted LG webOS TVs: **44 stations** in a
+A simple radio player for rooted LG webOS TVs: **45 stations** in a
 logo grid, one click to listen, an **Écran noir** (black screen) button
 on the player for listening in the dark, and a **Foyer** button that
 shows a full-screen fireplace while the station keeps playing.
@@ -36,6 +36,7 @@ In dial order, lowest number first:
 | Radio Paradise — rock (USA) | Left Coast 70s (SomaFM) |
 | Groove Salad — electro chill (SomaFM) | Sonic Universe — jazz (SomaFM) |
 | Fluid — hip-hop soul (SomaFM) | Crazy Raccoon — new country (Pays-Bas) |
+| Riley Green — custom station | |
 
 All streams are the stations' official live feeds. Station logos belong to
 their respective stations.
@@ -108,7 +109,7 @@ the Écran noir backlight control.
 
 # QC Radio — lecteur radio du Québec pour téléviseurs webOS
 
-Un lecteur radio simple pour les téléviseurs webOS rootés : **44 stations**
+Un lecteur radio simple pour les téléviseurs webOS rootés : **45 stations**
 dans une grille de logos, un clic pour écouter, un bouton **Écran noir**
 sur le lecteur pour écouter dans le noir, et un bouton **Foyer** qui
 affiche un feu de foyer plein écran pendant que la station continue
@@ -145,6 +146,7 @@ En ordre de cadran, du plus petit numéro au plus grand :
 | Radio Paradise — rock (É.-U.) | Left Coast 70s (SomaFM) |
 | Groove Salad — électro chill (SomaFM) | Sonic Universe — jazz (SomaFM) |
 | Fluid — hip-hop soul (SomaFM) | Crazy Raccoon — new country (Pays-Bas) |
+| Riley Green — station perso | |
 
 Tous les flux sont les flux officiels en direct des stations. Les logos
 appartiennent à leurs stations respectives.
